@@ -1,6 +1,4 @@
-# Importando as bibliotecas necessárias para o nosso "laboratório virtual"
 import numpy as np                      # Usado para criar as matrizes (que funcionam como o "tabuleiro" do mapa) e fazer cálculos matemáticos rápidos
-
 
 # ==========================================
 # 1. MÓDULO DO AMBIENTE
