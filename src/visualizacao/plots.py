@@ -1,0 +1,45 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.animation as animation
+
+def renderizar_animacao(h_agua, h_pessoas, h_area, h_afetados, h_cercarias, tamanho_grade):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+
+    ax1.set_title("Evolução Temporal da Enchente")
+    ax1.set_xlabel("Passos de Tempo")
+    ax1.set_ylabel("Área Alagada (Células)", color='blue')
+    linha_agua, = ax1.plot([], [], 'b-', label='Área Alagada')
+    ax1.set_xlim(0, len(h_area))
+    ax1.set_ylim(0, max(h_area) * 1.1)
+
+    ax1_twin = ax1.twinx()
+    ax1_twin.set_ylabel("Pessoas Atingidas", color='red')
+    linha_afetados, = ax1_twin.plot([], [], 'r--', label='Pessoas Afetadas')
+    ax1_twin.set_ylim(0, max(max(h_afetados), 10) * 1.1)
+    
+    linhas = [linha_agua, linha_afetados]
+    labels = [l.get_label() for l in linhas]
+    ax1.legend(linhas, labels, loc='upper left')
+
+    ax2.axis('off')
+    imagem_agua = ax2.imshow(np.zeros((tamanho_grade, tamanho_grade)), cmap='Blues', vmin=0, vmax=1, alpha=0.5)
+    imagem_cercarias = ax2.imshow(np.zeros((tamanho_grade, tamanho_grade)), cmap='Purples', vmin=0, vmax=5, alpha=0.6)
+    imagem_pessoas = ax2.imshow(np.ma.masked_all((tamanho_grade, tamanho_grade)), cmap='YlOrRd', vmin=0, vmax=1)
+
+    def atualizar_frame(frame):
+        linha_agua.set_data(range(frame + 1), h_area[:frame + 1])
+        linha_afetados.set_data(range(frame + 1), h_afetados[:frame + 1])
+        
+        imagem_agua.set_data(h_agua[frame])
+        
+        mat_cerc = h_cercarias[frame]
+        imagem_cercarias.set_data(np.ma.masked_where(mat_cerc < 0.01, mat_cerc))
+        
+        mat_pessoas = h_pessoas[frame]
+        imagem_pessoas.set_data(np.ma.masked_where(mat_pessoas == 0, mat_pessoas))
+
+        return linha_agua, linha_afetados, imagem_agua, imagem_cercarias, imagem_pessoas
+
+    ani = animation.FuncAnimation(fig, atualizar_frame, frames=len(h_area), interval=100, blit=True)
+    plt.tight_layout()
+    plt.show()

@@ -1,0 +1,14 @@
+# Arquivos compilados e cache do Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Arquivos invisíveis de sistema operacional
+.DS_Store
+Thumbs.db
+
+# Pastas de ambientes virtuais (caso você crie um depois)
+venv/
+env/
+.env
