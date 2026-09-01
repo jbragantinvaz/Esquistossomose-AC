@@ -99,10 +99,24 @@ def executar_simulacao(tamanho_grade=60, passos=120, num_pessoas=150,
         # 3. Emissão de Ovos e Risco Transmitido (Trs)
         matriz_casais = calcular_casais_vermes(matriz_Wm, matriz_Wf)
         emissao_local_ovos = calcular_emissao_ovos(matriz_casais)
-        matriz_trs = calcular_matriz_nh_e_trs(emissao_local_ovos, matriz_pessoas, matriz_margem, matriz_idades)
-        
-        # 4. Novas Infecções Humanas
-        novas_infeccoes_humanas = calcular_risco_humano(matriz_cercarias, matriz_pessoas, matriz_imunidade, matriz_trs)
+
+        # Retorna Trs, coordenadas das pessoas e as coordenadas da margem mais próxima
+        matriz_trs, coords_pessoas, pos_margin = calcular_matriz_nh_e_trs(
+            emissao_local_ovos, matriz_pessoas, matriz_margem, matriz_idades
+        )
+
+        # 4. Novas Infecções Humanas (com Mobilidade Small-World p_sw=0.10)
+        novas_infeccoes_humanas = calcular_risco_humano(
+            matriz_cercarias=matriz_cercarias,
+            matriz_pessoas=matriz_pessoas,
+            matriz_imunidade=matriz_imunidade,
+            matriz_trs=matriz_trs,
+            pos_margin=pos_margin,
+            matriz_margem=matriz_margem,
+            beta_h=0.03,
+            gamma=0.05,
+            p_sw=0.10
+        )
 
         # 5. Carga Parasitária, Demografia e Mortalidade Humana
         matriz_Wm, matriz_Wf = atualizar_carga_parasitaria(matriz_Wm, matriz_Wf, novas_infeccoes_humanas)
