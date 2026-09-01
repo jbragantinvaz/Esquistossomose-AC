@@ -1,5 +1,7 @@
 import numpy as np
-from configuracoes import executar_simulacao, renderizar_animacao
+# Note que agora incluímos 'src.' no caminho e importamos os gráficos do local correto
+from src.configuracoes import executar_simulacao
+from src.visualizacao.plots import renderizar_animacao
 
 if __name__ == "__main__":
     np.random.seed(42)
