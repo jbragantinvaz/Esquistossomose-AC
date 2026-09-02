@@ -19,9 +19,6 @@ def criar_leito_rio(tamanho_grade):
 
     return matriz_leito_fixo
 
-
-
-
 # ==========================================
 # 3. MÓDULO DA ÁGUA
 # ==========================================
@@ -52,3 +49,18 @@ def atualizar_dinamica_agua(matriz_agua, matriz_leito_fixo, passo, tempo_chuva, 
         nova_agua[secar] = 0 # Onde secou, volta a ser terra (0)
 
     return nova_agua
+
+
+def calcular_margem(matriz_agua):
+    """
+    Equação 3: Calcula a fronteira entre terra e água (Margem M) de forma contínua.
+    M(x,y,t) varia de 0 (terra ou água profunda) até 1 (água altamente isolada).
+    """
+    # Soma a presença de água nos 4 vizinhos diretos
+    viz_agua = (np.roll(matriz_agua, 1, 0) + np.roll(matriz_agua, -1, 0) +
+                np.roll(matriz_agua, 1, 1) + np.roll(matriz_agua, -1, 1))
+    
+    # Equação 3: A(x,y,t) * [1 - (sum(A) / 4)]
+    matriz_margem = matriz_agua * (1.0 - (viz_agua / 4.0))
+    
+    return matriz_margem

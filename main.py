@@ -1,62 +1,81 @@
 import numpy as np
-# Note que agora incluímos 'src.' no caminho e importamos os gráficos do local correto
 from src.configuracoes import executar_simulacao
-from src.visualizacao.plots import renderizar_animacao
+from src.visualizacao.plots import renderizar_animacao, plotar_curva_caramujos
+
+# ==============================================================================
+# CENTRALIZAÇÃO DE TODAS AS VARIÁVEIS DO PROJETO
+# ==============================================================================
+PARAMETROS = {
+    # --- Configurações Gerais da Simulação ---
+    "seed": 42,
+    "tamanho_grade": 60,
+    "passos": 240,
+
+    # --- Dinâmica Hidrológica (Rio / Água) ---
+    "prob_alagamento": 0.08,
+    "prob_secagem": 0.15,
+
+    # --- População Humana e Demografia ---
+    "num_pessoas": 150,
+    "alpha_aglomeracao": 5.0,
+    "raio_influencia": 2,
+    "expectativa_vida_media": 365,
+    "std_expectativa": 50,
+    "mi_h": 0.0001,             # Taxa de mortalidade natural diária humana
+    "beta_imun": 30,            # Dias de infecção para adquirir imunidade parcial
+
+    # --- População de Caramujos Hospedeiros ---
+    "densidade_inicial": 0.1,
+    "tempo_incubacao_caramujo": 14, # Período pré-patente (dias)
+    "beta_s": 0.05,             # Taxa de infecção dos caramujos por miracídeos
+    "mu_natural": 0.02,         # Taxa de mortalidade natural dos caramujos
+    "phi_sobremortalidade": 2.0,# Sobremortalidade de caramujos infectados
+    "prob_infec_inicial_caramujo": 0.10, # Proporção inicial de I_s na semente
+
+    # --- Dinâmica de Cercárias e Transmissão para Humanos ---
+    "alpha_c": 0.2,             # Taxa de difusão de cercárias
+    "theta_c": 5.0,             # Taxa de liberação de cercárias por caramujo infectado
+    "mu_c": 0.1,                # Taxa de mortalidade diária de cercárias
+    "beta_h": 0.03,             # Taxa de infecção humana por cercárias
+    "gamma": 0.05,              # Modificador social na transmissão
+    "p_sw": 0.10,               # Probabilidade de atalho na rede Small-World
+
+    # --- Parasitologia, Ovos e Miracídeos ---
+    "carga_media_por_infeccao": 5, # Média de vermes adquiridos por evento (Poisson)
+    "lambda_ovos": 10.0,        # Taxa de emissão de ovos por casal de vermes
+    "taxa_eclosao": 0.8,        # Taxa de eclosao dos ovos em miracídeos
+    "alpha_m": 0.15,            # Taxa de difusão de miracídeos
+    "mu_m": 0.2,                # Taxa de mortalidade diária de miracídeos
+
+    # --- Matriz de Distância e Vizinhança Social ---
+    "w1": 0.33,                 # Peso da diferença de distância até a água
+    "w2": 0.33,                 # Peso da distância física na grade
+    "w3": 0.34,                 # Peso da diferença de idade entre indivíduos
+}
 
 if __name__ == "__main__":
-    np.random.seed(42)
-
-    # Configurações Gerais da Grade e Enchente
-    TAMANHO = 60
-    PASSOS = 120
-    NUM_PESSOAS = 150
-    PROB_ALAGAMENTO = 0.08
-    PROB_SECAGEM = 0.15
-
-    # População Humana & Mobilidade
-    ALPHA_AGLOMERACAO = 5.0
-    RAIO_INFLUENCIA = 2
-    P_SW = 0.10
-    BETA_H = 0.03
-    GAMMA = 0.05
-    MI_H = 0.0001
-    EXPECTATIVA_VIDA_MEDIA = 365
-    BETA_IMUN = 30
-
-    # Caramujos e Hospedeiros Intermediários
-    DENSIDADE_INICIAL = 0.1
-    TEMPO_INCUBACAO_CARAMUJO = 14
-    BETA_S = 0.05
-    MU_NATURAL_S = 0.02
-    ALPHA_SOBREMORTALIDADE = 0.05
-
-    # Parâmetros Biológicos das Cercárias e Miracídeos
-    ALPHA_C = 0.2
-    THETA_C = 5.0
-    MU_C = 0.1
-    LAMBDA_OVOS = 10.0
-    TAXA_ECLOSAO = 0.8
-    ALPHA_M = 0.15
-    MU_M = 0.2
+    np.random.seed(PARAMETROS["seed"])
 
     print("Iniciando simulação do Autômato Celular Integrado...")
+    
+    # Executa a simulação passando o dicionário completo de parâmetros
+    historico = executar_simulacao(**PARAMETROS)
 
-    h_agua, h_pessoas, h_area, h_afetados, h_cercarias = executar_simulacao(
-        tamanho_grade=TAMANHO, 
-        passos=PASSOS, 
-        num_pessoas=NUM_PESSOAS, 
-        prob_alagamento=PROB_ALAGAMENTO, 
-        prob_secagem=PROB_SECAGEM,
-        alpha_aglomeracao=ALPHA_AGLOMERACAO,
-        raio_influencia=RAIO_INFLUENCIA,
-        densidade_inicial=DENSIDADE_INICIAL,
-        alpha_c=ALPHA_C,
-        theta_c=THETA_C,
-        mu_c=MU_C,
-        tempo_incubacao_caramujo=TEMPO_INCUBACAO_CARAMUJO,
-        mi_h=MI_H,
-        expectativa_vida_media=EXPECTATIVA_VIDA_MEDIA
-    )
+    # Menu de seleção de plots
+    while True:
+        print("\n================ MAPA DE VISUALIZAÇÕES ================")
+        print("[0] Sair")
+        print("[1] Animação Espacial (Enchente e Infecção)")
+        print("[2] Séries Temporais: Populacional dos Caramujos (S_s, L_s, I_s)")
+        
+        opcao = input("Escolha o gráfico desejado: ").strip()
 
-    print("Gerando animação gráfica do modelo...")
-    renderizar_animacao(h_agua, h_pessoas, h_area, h_afetados, h_cercarias, TAMANHO)
+        if opcao == '1':
+            renderizar_animacao(historico)
+        elif opcao == '2':
+            plotar_curva_caramujos(historico)
+        elif opcao == '0':
+            print("Encerrando execução.")
+            break
+        else:
+            print("Opção inválida. Tente novamente.")

@@ -2,7 +2,36 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
-def renderizar_animacao(h_agua, h_pessoas, h_area, h_afetados, h_cercarias, tamanho_grade):
+def plotar_curva_caramujos(historico):
+    """
+    Série Temporal Epidemiológica: Caramujos Suscetíveis (S_s), Latentes (L_s) e Infectados (I_s).
+    """
+    passos = range(len(historico['caramujos_susc']))
+
+    plt.figure(figsize=(10, 5))
+    plt.plot(passos, historico['caramujos_susc'], label='Suscetíveis ($S_s$)', color='green', linewidth=2)
+    plt.plot(passos, historico['caramujos_lat'], label='Latentes ($L_s$)', color='orange', linewidth=2)
+    plt.plot(passos, historico['caramujos_inf'], label='Infectados ($I_s$)', color='red', linewidth=2)
+
+    plt.title('Dinâmica Populacional dos Caramujos Hospedeiros')
+    plt.xlabel('Passos de Tempo (Dias)')
+    plt.ylabel('População Total de Caramujos')
+    plt.legend(loc='upper right')
+    plt.grid(True, linestyle='--', alpha=0.6)
+    plt.tight_layout()
+    plt.show()
+
+def renderizar_animacao(historico):
+    """
+    Renderiza a animação espacial e temporal da enchente e cercárias[cite: 62].
+    """
+    tamanho_grade = historico['tamanho_grade']
+    h_area = historico['area']
+    h_afetados = historico['afetados']
+    h_agua = historico['agua']
+    h_cercarias = historico['cercarias']
+    h_pessoas = historico['pessoas']
+
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
 
     ax1.set_title("Evolução Temporal da Enchente")
