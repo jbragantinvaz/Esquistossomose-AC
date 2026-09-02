@@ -1,32 +1,21 @@
 import numpy as np
 
-def calcular_margem(matriz_agua):
-    """
-    Equação 3: Calcula a fronteira entre terra e água (Margem M).
-    M(x,y,t) = 1 indica margem, 0 indica meio da água ou terra seca.
-    """
-    viz_agua = (np.roll(matriz_agua, 1, 0) + np.roll(matriz_agua, -1, 0) +
-                np.roll(matriz_agua, 1, 1) + np.roll(matriz_agua, -1, 1))
-    
-    matriz_margem = (matriz_agua == 1) & (viz_agua < 4)
-    return matriz_margem.astype(int)
-
 def alocar_caramujos(matriz_margem, densidade_inicial=0.1):
     """
     Equação 4: Presença e densidade inicial de caramujos (S_s).
-    Caramujos iniciam predominantemente nas margens.
+    Como a margem agora é contínua, verificamos a existência física dela (> 0).
     """
     sorteio = np.random.random(matriz_margem.shape)
-    matriz_caramujos = (matriz_margem == 1) & (sorteio < densidade_inicial)
+    # Aloca onde há alguma fração de margem
+    matriz_caramujos = (matriz_margem > 0) & (sorteio < densidade_inicial)
     return matriz_caramujos.astype(int)
 
 def atualizar_dinamica_caramujos(matriz_caramujos_atual, matriz_margem_nova):
     """
-    Faz com que a população existente de caramujos acompanhe a margem dinâmica,
-    sobrevivendo de um passo para o outro (Autômato Celular real).
+    Faz com que a população existente de caramujos acompanhe a margem dinâmica.
     """
-    # 1. SOBREVIVÊNCIA: Caramujos que já estão na margem correta permanecem imóveis
-    mantidos = (matriz_caramujos_atual == 1) & (matriz_margem_nova == 1)
+    # 1. SOBREVIVÊNCIA: Caramujos na margem correta permanecem imóveis (margem > 0)
+    mantidos = (matriz_caramujos_atual == 1) & (matriz_margem_nova > 0)
     
     # 2. DESALOJADOS: Caramujos submersos ou em terra seca após mudança da água
     desalojados = (matriz_caramujos_atual == 1) & (matriz_margem_nova == 0)
@@ -35,7 +24,7 @@ def atualizar_dinamica_caramujos(matriz_caramujos_atual, matriz_margem_nova):
     busca_refugio = (np.roll(desalojados, 1, 0) | np.roll(desalojados, -1, 0) |
                      np.roll(desalojados, 1, 1) | np.roll(desalojados, -1, 1))
     
-    novos_alocados = (busca_refugio == 1) & (matriz_margem_nova == 1)
+    novos_alocados = (busca_refugio == 1) & (matriz_margem_nova > 0)
     
     return (mantidos | novos_alocados).astype(int)
 
@@ -69,22 +58,23 @@ def atualizar_latencia_caramujos(matriz_caramujos_lat, matriz_timer_lat, tempo_i
     
     return novos_infectados, matriz_timer_lat
 
-def aplicar_mortalidade_caramujos(matriz_susc, matriz_lat, matriz_inf, matriz_timer_lat, mu_natural=0.02, alpha_sobremortalidade=0.05):
+def aplicar_mortalidade_caramujos(matriz_susc, matriz_lat, matriz_inf, matriz_timer_lat, mu_natural=0.02, phi_sobremortalidade=2.0):
     """
-    Aplica a mortalidade diária aos caramujos.
-    Qualquer caramujo que morrer (S, L ou I) é imediatamente reposto 
-    como um novo caramujo Suscetível no mesmo local.
+    Seção 1.3: Aplica a mortalidade diária aos caramujos.
+    Caramujos infectados (I_s) sofrem uma sobremortalidade multiplicativa phi.
+    Qualquer caramujo que morrer é imediatamente reposto como um novo Suscetível.
     """
     # Sorteios aleatórios para cada célula do mapa
     sorteio_susc = np.random.random(matriz_susc.shape)
     sorteio_lat = np.random.random(matriz_lat.shape)
     sorteio_inf = np.random.random(matriz_inf.shape)
     
-    # 1. Identifica quem morre
+    # 1. Identifica quem morre (taxa natural mu_s para S_s e L_s)
     mortos_susc = (matriz_susc == 1) & (sorteio_susc <= mu_natural)
     mortos_lat = (matriz_lat == 1) & (sorteio_lat <= mu_natural)
     
-    mortalidade_total_inf = mu_natural + alpha_sobremortalidade
+    # Modelo do PDF: A mortalidade dos infectados (I_s) é phi * mu_s
+    mortalidade_total_inf = phi_sobremortalidade * mu_natural
     mortos_inf = (matriz_inf == 1) & (sorteio_inf <= mortalidade_total_inf)
     
     # 2. Identifica quem sobrevive em seus respectivos estados

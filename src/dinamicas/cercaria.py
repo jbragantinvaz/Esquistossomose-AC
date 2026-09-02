@@ -23,30 +23,35 @@ def difundir_cercarias(matriz_cercarias, matriz_agua, matriz_margem, matriz_cara
     return nova_cercaria
 
 
-def aplicar_mobilidade_small_world(coords_pessoas, pos_margin, matriz_margem, p_sw=0.10):
+def aplicar_mobilidade_small_world(coords_pessoas, pos_margin, p_sw=0.10):
     """
-    Determina a coordenada efetiva de exposição E_i(t) para cada indivíduo
-    com base no modelo de atalhos Small-World.
+    Equações 9 e 10: Determina a posição efetiva de exposição (x_exp, y_exp) 
+    para cada indivíduo com base na mobilidade Small-World.
+    
+    Parâmetros:
+        coords_pessoas (np.ndarray): Matriz N x 2 com as coordenadas de residência (x_i, y_i).
+        pos_margin (np.ndarray): Matriz N x 2 com a margem d'água mais próxima pos_margin(i,t).
+        p_sw (float): Probabilidade diária de deslocamento para a margem (frequência de atalhos).
+        
+    Retorna:
+        coords_exposicao (np.ndarray): Matriz N x 2 com a posição espacial efetiva.
     """
     N = len(coords_pessoas)
-    coords_margem_disponiveis = np.argwhere(matriz_margem == 1)
-    
-    if N == 0 or len(coords_margem_disponiveis) == 0:
-        return pos_margin
+    if N == 0:
+        return coords_pessoas
 
-    coords_exposicao = pos_margin.copy()
-    sorteio_sw = np.random.random(N)
+    # Equação 9: Variável aleatória de Bernoulli E_i(t) ~ Bernoulli(p_sw)
+    E_i = np.random.random(N) < p_sw
 
-    for i in range(N):
-        if sorteio_sw[i] < p_sw:
-            idx_aleatorio = np.random.choice(len(coords_margem_disponiveis))
-            coords_exposicao[i] = coords_margem_disponiveis[idx_aleatorio]
+    # Equação 10: (x_exp, y_exp) = (1 - E_i(t))(x_i, y_i) + E_i(t) * pos_margin(i,t)
+    # Se E_i == 1, o indivíduo vai para a margem; se E_i == 0, permanece em sua residência
+    coords_exposicao = np.where(E_i[:, None], pos_margin, coords_pessoas)
 
     return coords_exposicao
 
 
 def calcular_risco_humano(matriz_cercarias, matriz_pessoas, matriz_imunidade, matriz_trs, 
-                          pos_margin, matriz_margem, beta_h=0.03, gamma=0.05, p_sw=0.10):
+                          pos_margin, beta_h=0.03, gamma=0.05, p_sw=0.10):
     """
     Calcula o ajuste da infecção humana Inf_h avaliado nas coordenadas efetivas E_i(t).
     """
@@ -57,7 +62,7 @@ def calcular_risco_humano(matriz_cercarias, matriz_pessoas, matriz_imunidade, ma
         return np.zeros_like(matriz_pessoas, dtype=int)
 
     # 1. Determina as coordenadas efetivas de exposição E_i(t)
-    coords_exp = aplicar_mobilidade_small_world(coords_pessoas, pos_margin, matriz_margem, p_sw=p_sw)
+    coords_exp = aplicar_mobilidade_small_world(coords_pessoas, pos_margin, p_sw=p_sw)
 
     # 2. Extrai parâmetros individuais dos pontos de origem (residência)
     imunidade_indiv = matriz_imunidade[matriz_pessoas == 1]
