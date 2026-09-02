@@ -3,7 +3,7 @@ from src.configuracoes import executar_simulacao
 from src.visualizacao.plots import renderizar_animacao, plotar_curva_caramujos
 
 # ==============================================================================
-# CENTRALIZAÇÃO DE TODAS AS VARIÁVEIS DO PROJETO
+# CENTRALIZAÇÃO DE TODAS AS VARIÁVEIS DO PROJETO 
 # ==============================================================================
 PARAMETROS = {
     # --- Configurações Gerais da Simulação ---
