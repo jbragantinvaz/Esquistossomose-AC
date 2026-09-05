@@ -53,14 +53,11 @@ def atualizar_dinamica_agua(matriz_agua, matriz_leito_fixo, passo, tempo_chuva, 
 
 def calcular_margem(matriz_agua):
     """
-    Equação 3: Calcula a fronteira entre terra e água (Margem M) de forma contínua.
-    M(x,y,t) varia de 0 (terra ou água profunda) até 1 (água altamente isolada).
+    Equação 3: Calcula a fronteira entre terra e água (Margem M).
+    M(x,y,t) = 1 indica margem, 0 indica meio da água ou terra seca.
     """
-    # Soma a presença de água nos 4 vizinhos diretos
     viz_agua = (np.roll(matriz_agua, 1, 0) + np.roll(matriz_agua, -1, 0) +
                 np.roll(matriz_agua, 1, 1) + np.roll(matriz_agua, -1, 1))
     
-    # Equação 3: A(x,y,t) * [1 - (sum(A) / 4)]
-    matriz_margem = matriz_agua * (1.0 - (viz_agua / 4.0))
-    
-    return matriz_margem
+    matriz_margem = (matriz_agua == 1) & (viz_agua < 4)
+    return matriz_margem.astype(int)
