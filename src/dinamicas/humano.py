@@ -41,9 +41,22 @@ def alocar_populacao(matriz_leito_fixo, num_pessoas, alpha_aglomeracao=5.0, raio
 
     return matriz_pessoas
 
-def inicializar_humanos_vetorizados(coords, num_pessoas, exp_vida=365, std_exp=50):
+def inicializar_humanos_vetorizados(coords, num_pessoas, exp_vida=365, std_exp=50, prob_infeccao_inicial=0.20):
     max_idades = np.maximum(np.random.normal(exp_vida, std_exp, num_pessoas), 30).astype(int)
     
+    Wm = np.zeros(num_pessoas, dtype=int)
+    Wf = np.zeros(num_pessoas, dtype=int)
+    
+    # Infecção basal para dar suporte à carga parasitária ambiental
+    infectados_iniciais = np.random.random(num_pessoas) < prob_infeccao_inicial
+    if np.any(infectados_iniciais):
+        num_inf = np.sum(infectados_iniciais)
+        vermes = np.random.poisson(lam=4, size=num_inf)
+        femeas = np.random.binomial(n=vermes, p=0.5)
+        machos = vermes - femeas
+        Wm[infectados_iniciais] = machos
+        Wf[infectados_iniciais] = femeas
+
     return {
         'id': np.arange(num_pessoas),
         'x': coords[:, 0], 'y': coords[:, 1],
@@ -52,8 +65,8 @@ def inicializar_humanos_vetorizados(coords, num_pessoas, exp_vida=365, std_exp=5
         'max_idade': max_idades,
         'tempo_infeccao': np.zeros(num_pessoas, dtype=int),
         'imunidade': np.zeros(num_pessoas, dtype=float),
-        'Wm': np.zeros(num_pessoas, dtype=int),
-        'Wf': np.zeros(num_pessoas, dtype=int)
+        'Wm': Wm,
+        'Wf': Wf
     }
 
 def atualizar_demografia_imunidade_vetorizada(humanos, mi_h=0.0001, beta_imun=30, expectativa_vida_media=365, std_expectativa=50):

@@ -4,13 +4,18 @@ import matplotlib.animation as animation
 
 def plotar_curva_caramujos(historico):
     passos = range(len(historico['caramujos_susc']))
+    susc = np.array(historico['caramujos_susc'])
+    lat = np.array(historico['caramujos_lat'])
+    inf = np.array(historico['caramujos_inf'])
+    total = susc + lat + inf
 
     plt.figure(figsize=(10, 5))
-    plt.plot(passos, historico['caramujos_susc'], label='Suscetíveis ($S_s$)', color='green', linewidth=2)
-    plt.plot(passos, historico['caramujos_lat'], label='Latentes ($L_s$)', color='orange', linewidth=2)
-    plt.plot(passos, historico['caramujos_inf'], label='Infectados ($I_s$)', color='red', linewidth=2)
+    plt.plot(passos, susc, label='Suscetíveis ($S_s$)', color='green', linewidth=2)
+    plt.plot(passos, lat, label='Latentes ($L_s$)', color='orange', linewidth=2)
+    plt.plot(passos, inf, label='Infectados ($I_s$)', color='red', linewidth=2)
+    plt.plot(passos, total, label='População Total ($N_s$)', color='black', linestyle='--', linewidth=1.5, alpha=0.7)
 
-    plt.title('Dinâmica Populacional dos Caramujos Hospedeiros')
+    plt.title('Dinâmica Populacional dos Caramujos Hospedeiros (População Constante)')
     plt.xlabel('Passos de Tempo (Dias)')
     plt.ylabel('População Total de Caramujos')
     plt.legend(loc='upper right')
