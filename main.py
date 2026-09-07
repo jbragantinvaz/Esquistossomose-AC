@@ -11,7 +11,7 @@ PARAMETROS = {
     # --- Dinâmica Hidrológica ---
     "prob_alagamento": 0.08,
     "prob_secagem": 0.15,
-    "delta": None,  # None = alagamento dinâmico por célula residencial; 1 = alagado; 0 = seco
+    "delta": None,
 
     # --- População Humana e Demografia ---
     "num_pessoas": 150,
@@ -23,24 +23,24 @@ PARAMETROS = {
     "beta_imun": 30,
 
     # --- População de Caramujos ---
-    "densidade_inicial": 0.1,
+    "densidade_inicial": 0.35,
     "tempo_incubacao_caramujo": 14,
-    "beta_s": 0.05,
+    "beta_s": 0.10,
     "mu_natural": 0.02,
     "phi_sobremortalidade": 2.0,
-    "prob_infec_inicial_caramujo": 0.10,
+    "prob_infec_inicial_caramujo": 0.15,
 
     # --- Dinâmica de Cercárias ---
     "alpha_c": 0.2,
-    "theta_c": 5.0,
+    "theta_c": 10.0,
     "mu_c": 0.1,
-    "beta_h": 0.03,
+    "beta_h": 0.08,
     "gamma": 0.05,
-    "p_sw": 0.10,    # Probabilidade de deslocamento Small-World
+    "p_sw": 0.10,
 
     # --- Parasitologia e Miracídeos ---
     "carga_media_por_infeccao": 5,
-    "lambda_ovos": 10.0,
+    "lambda_ovos": 15.0,
     "taxa_eclosao": 0.8,
     "alpha_m": 0.15,
     "mu_m": 0.2,
