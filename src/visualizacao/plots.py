@@ -71,3 +71,41 @@ def renderizar_animacao(historico):
     _ = animation.FuncAnimation(fig, atualizar_frame, frames=len(h_area), interval=100, blit=True)
     plt.tight_layout()
     plt.show()
+
+def plotar_distribuicao_vermes(historico):
+    if 'carga_vermes_final' not in historico:
+        print("Dados de carga de vermes não encontrados no histórico.")
+        return
+
+    carga = historico['carga_vermes_final']
+    
+    # Cálculos estatísticos para evidenciar a agregação
+    media = np.mean(carga)
+    variancia = np.var(carga)
+    
+    plt.figure(figsize=(9, 5))
+    
+    # Criando bins centrados nos números inteiros
+    max_vermes = max(carga) if len(carga) > 0 else 0
+    bins = np.arange(0, max_vermes + 2) - 0.5 
+    
+    plt.hist(carga, bins=bins, color='purple', edgecolor='black', alpha=0.75)
+    
+    plt.title('Distribuição da Carga de Vermes na População Humana\n(Agregação Parasitária)')
+    plt.xlabel('Número Total de Vermes no Hospedeiro (Carga Parasitária)')
+    plt.ylabel('Frequência (Número de Pessoas)')
+    
+    # Caixa de texto com Média e Variância
+    info_text = f"Média: {media:.2f}\nVariância: {variancia:.2f}\n"
+    if variancia > media:
+        info_text += "(Distribuição Agregada / Sobredispersa)"
+    else:
+        info_text += "(Distribuição Não-Agregada)"
+        
+    plt.text(0.95, 0.95, info_text, transform=plt.gca().transAxes, 
+             fontsize=11, verticalalignment='top', horizontalalignment='right',
+             bbox=dict(boxstyle='round', facecolor='white', alpha=0.9))
+    
+    plt.grid(axis='y', linestyle='--', alpha=0.6)
+    plt.tight_layout()
+    plt.show()

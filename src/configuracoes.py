@@ -126,6 +126,9 @@ def executar_simulacao(tamanho_grade=60, passos=240, num_pessoas=150,
         h_lat.append(np.sum(matriz_caramujos_lat))
         h_inf.append(np.sum(matriz_caramujos_inf))
 
+    # --- NOVO: Capturar a carga final de vermes ---
+    carga_vermes_final = humanos['Wm'] + humanos['Wf']
+
     return {
         'agua': h_agua,
         'pessoas': h_pessoas,
@@ -135,5 +138,6 @@ def executar_simulacao(tamanho_grade=60, passos=240, num_pessoas=150,
         'caramujos_susc': h_susc,
         'caramujos_lat': h_lat,
         'caramujos_inf': h_inf,
+        'carga_vermes_final': carga_vermes_final,  # Nova linha adicionada
         'tamanho_grade': tamanho_grade
     }
