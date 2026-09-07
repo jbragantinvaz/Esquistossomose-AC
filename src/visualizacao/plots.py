@@ -3,9 +3,6 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
 def plotar_curva_caramujos(historico):
-    """
-    Série Temporal Epidemiológica: Caramujos Suscetíveis (S_s), Latentes (L_s) e Infectados (I_s).
-    """
     passos = range(len(historico['caramujos_susc']))
 
     plt.figure(figsize=(10, 5))
@@ -22,9 +19,6 @@ def plotar_curva_caramujos(historico):
     plt.show()
 
 def renderizar_animacao(historico):
-    """
-    Renderiza a animação espacial e temporal da enchente e cercárias[cite: 62].
-    """
     tamanho_grade = historico['tamanho_grade']
     h_area = historico['area']
     h_afetados = historico['afetados']
@@ -69,6 +63,6 @@ def renderizar_animacao(historico):
 
         return linha_agua, linha_afetados, imagem_agua, imagem_cercarias, imagem_pessoas
 
-    ani = animation.FuncAnimation(fig, atualizar_frame, frames=len(h_area), interval=100, blit=True)
+    _ = animation.FuncAnimation(fig, atualizar_frame, frames=len(h_area), interval=100, blit=True)
     plt.tight_layout()
     plt.show()

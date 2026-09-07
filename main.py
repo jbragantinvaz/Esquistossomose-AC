@@ -2,18 +2,16 @@ import numpy as np
 from src.configuracoes import executar_simulacao
 from src.visualizacao.plots import renderizar_animacao, plotar_curva_caramujos
 
-# ==============================================================================
-# CENTRALIZAÇÃO DE TODAS AS VARIÁVEIS DO PROJETO 
-# ==============================================================================
 PARAMETROS = {
     # --- Configurações Gerais da Simulação ---
     "seed": 42,
     "tamanho_grade": 60,
     "passos": 240,
 
-    # --- Dinâmica Hidrológica (Rio / Água) ---
+    # --- Dinâmica Hidrológica ---
     "prob_alagamento": 0.08,
     "prob_secagem": 0.15,
+    "delta": None,  # None = alagamento dinâmico por célula residencial; 1 = alagado; 0 = seco
 
     # --- População Humana e Demografia ---
     "num_pessoas": 150,
@@ -21,47 +19,44 @@ PARAMETROS = {
     "raio_influencia": 2,
     "expectativa_vida_media": 365,
     "std_expectativa": 50,
-    "mi_h": 0.0001,             # Taxa de mortalidade natural diária humana
-    "beta_imun": 30,            # Dias de infecção para adquirir imunidade parcial
+    "mi_h": 0.0001,
+    "beta_imun": 30,
 
-    # --- População de Caramujos Hospedeiros ---
+    # --- População de Caramujos ---
     "densidade_inicial": 0.1,
-    "tempo_incubacao_caramujo": 14, # Período pré-patente (dias)
-    "beta_s": 0.05,             # Taxa de infecção dos caramujos por miracídeos
-    "mu_natural": 0.02,         # Taxa de mortalidade natural dos caramujos
-    "phi_sobremortalidade": 2.0,# Sobremortalidade de caramujos infectados
-    "prob_infec_inicial_caramujo": 0.10, # Proporção inicial de I_s na semente
+    "tempo_incubacao_caramujo": 14,
+    "beta_s": 0.05,
+    "mu_natural": 0.02,
+    "phi_sobremortalidade": 2.0,
+    "prob_infec_inicial_caramujo": 0.10,
 
-    # --- Dinâmica de Cercárias e Transmissão para Humanos ---
-    "alpha_c": 0.2,             # Taxa de difusão de cercárias
-    "theta_c": 5.0,             # Taxa de liberação de cercárias por caramujo infectado
-    "mu_c": 0.1,                # Taxa de mortalidade diária de cercárias
-    "beta_h": 0.03,             # Taxa de infecção humana por cercárias
-    "gamma": 0.05,              # Modificador social na transmissão
-    "p_sw": 0.10,               # Probabilidade de atalho na rede Small-World
+    # --- Dinâmica de Cercárias ---
+    "alpha_c": 0.2,
+    "theta_c": 5.0,
+    "mu_c": 0.1,
+    "beta_h": 0.03,
+    "gamma": 0.05,
+    "p_sw": 0.10,    # Probabilidade de deslocamento Small-World
 
-    # --- Parasitologia, Ovos e Miracídeos ---
-    "carga_media_por_infeccao": 5, # Média de vermes adquiridos por evento (Poisson)
-    "lambda_ovos": 10.0,        # Taxa de emissão de ovos por casal de vermes
-    "taxa_eclosao": 0.8,        # Taxa de eclosao dos ovos em miracídeos
-    "alpha_m": 0.15,            # Taxa de difusão de miracídeos
-    "mu_m": 0.2,                # Taxa de mortalidade diária de miracídeos
+    # --- Parasitologia e Miracídeos ---
+    "carga_media_por_infeccao": 5,
+    "lambda_ovos": 10.0,
+    "taxa_eclosao": 0.8,
+    "alpha_m": 0.15,
+    "mu_m": 0.2,
 
-    # --- Matriz de Distância e Vizinhança Social ---
-    "w1": 0.33,                 # Peso da diferença de distância até a água
-    "w2": 0.33,                 # Peso da distância física na grade
-    "w3": 0.34,                 # Peso da diferença de idade entre indivíduos
+    # --- Matriz de Distância Socioespacial ---
+    "w1": 0.33,
+    "w2": 0.33,
+    "w3": 0.34,
 }
 
 if __name__ == "__main__":
     np.random.seed(PARAMETROS["seed"])
 
     print("Iniciando simulação do Autômato Celular Integrado...")
-    
-    # Executa a simulação passando o dicionário completo de parâmetros
     historico = executar_simulacao(**PARAMETROS)
 
-    # Menu de seleção de plots
     while True:
         print("\n================ MAPA DE VISUALIZAÇÕES ================")
         print("[0] Sair")

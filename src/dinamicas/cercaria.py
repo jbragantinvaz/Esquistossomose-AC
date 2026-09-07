@@ -2,12 +2,9 @@ import numpy as np
 
 def difundir_cercarias(matriz_cercarias, matriz_agua, matriz_margem, matriz_caramujos_inf, 
                        alpha_c=0.2, theta_c=5.0, mu_c=0.1):
-    """
-    Equações 5, 6 e 7: Liberação, difusão aquática normalizada e mortalidade de Cercárias (C_c).
-    """
     P_c = matriz_margem * matriz_caramujos_inf * theta_c
-    
     cercarias_aquaticas = matriz_cercarias * matriz_agua
+    
     viz_cercarias = (np.roll(cercarias_aquaticas, 1, 0) + np.roll(cercarias_aquaticas, -1, 0) +
                      np.roll(cercarias_aquaticas, 1, 1) + np.roll(cercarias_aquaticas, -1, 1))
     
@@ -23,67 +20,73 @@ def difundir_cercarias(matriz_cercarias, matriz_agua, matriz_margem, matriz_cara
     return nova_cercaria
 
 
-def aplicar_mobilidade_small_world(coords_pessoas, pos_margin, p_sw=0.10):
+def aplicar_mobilidade_small_world(humanos, pos_margin, matriz_agua=None, p_sw=0.10, delta=None):
     """
-    Equações 9 e 10: Determina a posição efetiva de exposição (x_exp, y_exp) 
-    para cada indivíduo com base na mobilidade Small-World.
+    Calcula a posição efetiva de exposição (x_exp, y_exp) segundo a Equação (10):
     
-    Parâmetros:
-        coords_pessoas (np.ndarray): Matriz N x 2 com as coordenadas de residência (x_i, y_i).
-        pos_margin (np.ndarray): Matriz N x 2 com a margem d'água mais próxima pos_margin(i,t).
-        p_sw (float): Probabilidade diária de deslocamento para a margem (frequência de atalhos).
-        
-    Retorna:
-        coords_exposicao (np.ndarray): Matriz N x 2 com a posição espacial efetiva.
+    (x_exp, y_exp) = delta * (1 - E_i) * (x, y) + (1 - delta) * E_i * pos_margin
+    
+    - delta: 1 para presença de alagamento residencial, 0 para cenário seco.
+             Se delta=None e matriz_agua for informada, delta_i é determinado
+             dinamicamente pela presença de água no ponto residencial (x, y).
+    - E_i ~ Bernoulli(p_sw): Indicador aleatório de deslocamento para a margem.
     """
-    N = len(coords_pessoas)
-    if N == 0:
-        return coords_pessoas
+    H = len(humanos['id'])
+    if H == 0:
+        return humanos
 
-    # Equação 9: Variável aleatória de Bernoulli E_i(t) ~ Bernoulli(p_sw)
-    E_i = np.random.random(N) < p_sw
+    # Sorteio de deslocamento individual: E_i ~ Bernoulli(p_sw)
+    E_i = np.random.random(H) < p_sw
 
-    # Equação 10: (x_exp, y_exp) = (1 - E_i(t))(x_i, y_i) + E_i(t) * pos_margin(i,t)
-    # Se E_i == 1, o indivíduo vai para a margem; se E_i == 0, permanece em sua residência
-    coords_exposicao = np.where(E_i[:, None], pos_margin, coords_pessoas)
+    # Determinação do vetor delta_i por indivíduo
+    if delta is not None:
+        delta_i = np.full(H, delta, dtype=int)
+    elif matriz_agua is not None:
+        # Avalia se a residência (x, y) do indivíduo i está alagada no tempo t
+        delta_i = matriz_agua[humanos['x'], humanos['y']].astype(int)
+    else:
+        delta_i = np.ones(H, dtype=int)
 
-    return coords_exposicao
+    # Aplicação da lógica da Equação (10)
+    # Se o indivíduo se desloca (E_i == True), o ponto de exposição é a margem.
+    # Caso contrário (E_i == False), a exposição só ocorre no domicílio se ele estiver alagado (delta_i == 1).
+    exposicao_margem = E_i
+    exposicao_domicilio = (~E_i) & (delta_i == 1)
 
-
-def calcular_risco_humano(matriz_cercarias, matriz_pessoas, matriz_imunidade, matriz_trs, 
-                          pos_margin, beta_h=0.03, gamma=0.05, p_sw=0.10):
-    """
-    Calcula o ajuste da infecção humana Inf_h avaliado nas coordenadas efetivas E_i(t).
-    """
-    coords_pessoas = np.argwhere(matriz_pessoas == 1)
-    N = len(coords_pessoas)
+    # Atualiza as coordenadas efetivas
+    humanos['x_exp'] = np.where(
+        exposicao_margem, 
+        pos_margin[:, 0], 
+        np.where(exposicao_domicilio, humanos['x'], humanos['x'])
+    )
     
-    if N == 0:
-        return np.zeros_like(matriz_pessoas, dtype=int)
+    humanos['y_exp'] = np.where(
+        exposicao_margem, 
+        pos_margin[:, 1], 
+        np.where(exposicao_domicilio, humanos['y'], humanos['y'])
+    )
 
-    # 1. Determina as coordenadas efetivas de exposição E_i(t)
-    coords_exp = aplicar_mobilidade_small_world(coords_pessoas, pos_margin, p_sw=p_sw)
+    return humanos
 
-    # 2. Extrai parâmetros individuais dos pontos de origem (residência)
-    imunidade_indiv = matriz_imunidade[matriz_pessoas == 1]
-    trs_indiv = matriz_trs[matriz_pessoas == 1]
-    
-    # 3. Amostra a densidade C_c nas coordenadas efetivas E_i(t)
-    cercarias_exposicao = matriz_cercarias[coords_exp[:, 0], coords_exp[:, 1]]
+def processar_infeccao_cercarias(humanos, matriz_cercarias, trs_vetor, beta_h=0.03, gamma=0.05, carga_media_por_infeccao=5):
+    H = len(humanos['id'])
+    if H == 0:
+        return humanos
 
-    # 4. Equação de probabilidade de infecção Inf_h(i, t)
-    fator_suscetibilidade = 1.0 - imunidade_indiv
-    fator_social = 1.0 + (gamma * trs_indiv)
-    
-    prob_infec = 1.0 - np.exp(-beta_h * fator_suscetibilidade * cercarias_exposicao * fator_social)
+    cercarias_locais = matriz_cercarias[humanos['x_exp'], humanos['y_exp']]
+    suscetibilidade = np.maximum(0.0, 1.0 - humanos['imunidade'])
+    fator_social = 1.0 + (gamma * trs_vetor)
 
-    # 5. Processo estocástico de Bernoulli e mapeamento para as residências
-    sorteio = np.random.random(N)
-    infectados = sorteio < prob_infec
+    prob_infec = 1.0 - np.exp(-beta_h * suscetibilidade * cercarias_locais * fator_social)
+    infectados = np.random.random(H) < prob_infec
 
-    matriz_novas_infeccoes = np.zeros_like(matriz_pessoas, dtype=int)
-    for idx, (r, c) in enumerate(coords_pessoas):
-        if infectados[idx]:
-            matriz_novas_infeccoes[r, c] = 1
+    if np.any(infectados):
+        num_inf = np.sum(infectados)
+        novos_vermes = np.random.poisson(lam=carga_media_por_infeccao, size=num_inf)
+        novas_femeas = np.random.binomial(n=novos_vermes, p=0.5)
+        novos_machos = novos_vermes - novas_femeas
 
-    return matriz_novas_infeccoes
+        humanos['Wm'][infectados] += novos_machos
+        humanos['Wf'][infectados] += novas_femeas
+
+    return humanos
