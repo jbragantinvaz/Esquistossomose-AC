@@ -1,6 +1,6 @@
 import numpy as np
 from src.configuracoes import executar_simulacao
-from src.visualizacao.plots import renderizar_animacao, plotar_curva_caramujos
+from src.visualizacao.plots import renderizar_animacao, plotar_curva_caramujos, plotar_distribuicao_vermes
 
 PARAMETROS = {
     # --- Configurações Gerais da Simulação ---
@@ -62,6 +62,7 @@ if __name__ == "__main__":
         print("[0] Sair")
         print("[1] Animação Espacial (Enchente e Infecção)")
         print("[2] Séries Temporais: Populacional dos Caramujos (S_s, L_s, I_s)")
+        print("[3] Distribuição da Carga de Vermes na População (Agregação)") # NOVA OPÇÃO
         
         opcao = input("Escolha o gráfico desejado: ").strip()
 
@@ -69,6 +70,8 @@ if __name__ == "__main__":
             renderizar_animacao(historico)
         elif opcao == '2':
             plotar_curva_caramujos(historico)
+        elif opcao == '3':  # NOVA CHAMADA
+            plotar_distribuicao_vermes(historico)
         elif opcao == '0':
             print("Encerrando execução.")
             break
