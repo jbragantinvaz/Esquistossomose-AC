@@ -8,7 +8,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Pastas de ambientes virtuais (caso você crie um depois)
+# Pastas de ambientes virtuais (caso crie um depois)
 venv/
 env/
 .env
