@@ -3,6 +3,10 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
 def plotar_curva_caramujos(historico):
+    """
+    Gera o gráfico de linhas temporal do vetor biológico (Caramujos Biomphalaria).
+    Exibe a evolução dos compartimentos epidemiológicos S_s, L_s, I_s e total N_s.
+    """
     passos = range(len(historico['caramujos_susc']))
     susc = np.array(historico['caramujos_susc'])
     lat = np.array(historico['caramujos_lat'])
@@ -23,7 +27,13 @@ def plotar_curva_caramujos(historico):
     plt.tight_layout()
     plt.show()
 
+
 def renderizar_animacao(historico):
+    """
+    Renderiza animação em painel duplo:
+    - Painel Esquerdo: Curvas temporais de evolução da área alagada x pessoas atingidas.
+    - Painel Direito: Representação espacial 2D sobreposta (Água, Cercárias e Humanos).
+    """
     tamanho_grade = historico['tamanho_grade']
     h_area = historico['area']
     h_afetados = historico['afetados']
@@ -33,6 +43,7 @@ def renderizar_animacao(historico):
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
 
+    # Configuração do gráfico temporal (Painel 1)
     ax1.set_title("Evolução Temporal da Enchente")
     ax1.set_xlabel("Passos de Tempo")
     ax1.set_ylabel("Área Alagada (Células)", color='blue')
@@ -49,17 +60,20 @@ def renderizar_animacao(historico):
     labels = [l.get_label() for l in linhas]
     ax1.legend(linhas, labels, loc='upper left')
 
+    # Configuração da visualização espacial 2D (Painel 2)
     ax2.axis('off')
     imagem_agua = ax2.imshow(np.zeros((tamanho_grade, tamanho_grade)), cmap='Blues', vmin=0, vmax=1, alpha=0.5)
     imagem_cercarias = ax2.imshow(np.zeros((tamanho_grade, tamanho_grade)), cmap='Purples', vmin=0, vmax=5, alpha=0.6)
     imagem_pessoas = ax2.imshow(np.ma.masked_all((tamanho_grade, tamanho_grade)), cmap='YlOrRd', vmin=0, vmax=1)
 
+    # Função interna para atualizar cada quadro (frame) da animação
     def atualizar_frame(frame):
         linha_agua.set_data(range(frame + 1), h_area[:frame + 1])
         linha_afetados.set_data(range(frame + 1), h_afetados[:frame + 1])
         
         imagem_agua.set_data(h_agua[frame])
         
+        # Oculta células com concentrações irrelevantes de cercárias para melhor transparência
         mat_cerc = h_cercarias[frame]
         imagem_cercarias.set_data(np.ma.masked_where(mat_cerc < 0.01, mat_cerc))
         
@@ -72,20 +86,25 @@ def renderizar_animacao(historico):
     plt.tight_layout()
     plt.show()
 
+
 def plotar_distribuicao_vermes(historico):
+    """
+    Exibe o histograma da carga de vermes final na população humana.
+    Calcula a média e variância para diagnosticar o fenômeno de agregação parasitária (sobredispersão).
+    """
     if 'carga_vermes_final' not in historico:
         print("Dados de carga de vermes não encontrados no histórico.")
         return
 
     carga = historico['carga_vermes_final']
     
-    # Cálculos estatísticos para evidenciar a agregação
+    # Cálculo das métricas estatísticas essenciais
     media = np.mean(carga)
     variancia = np.var(carga)
     
     plt.figure(figsize=(9, 5))
     
-    # Criando bins centrados nos números inteiros
+    # Ajuste dos intervalos (bins) para dados discretos de contagem de vermes
     max_vermes = max(carga) if len(carga) > 0 else 0
     bins = np.arange(0, max_vermes + 2) - 0.5 
     
@@ -95,7 +114,7 @@ def plotar_distribuicao_vermes(historico):
     plt.xlabel('Número Total de Vermes no Hospedeiro (Carga Parasitária)')
     plt.ylabel('Frequência (Número de Pessoas)')
     
-    # Caixa de texto com Média e Variância
+    # Caixa informativa contendo Média, Variância e verificação de Agregação (Variância > Média)
     info_text = f"Média: {media:.2f}\nVariância: {variancia:.2f}\n"
     if variancia > media:
         info_text += "(Distribuição Agregada / Sobredispersa)"
