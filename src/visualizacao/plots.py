@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
+import matplotlib.patches as mpatches
 
 def plotar_curva_caramujos(historico):
     """
@@ -66,6 +67,14 @@ def renderizar_animacao(historico):
     imagem_cercarias = ax2.imshow(np.zeros((tamanho_grade, tamanho_grade)), cmap='Purples', vmin=0, vmax=5, alpha=0.6)
     imagem_pessoas = ax2.imshow(np.ma.masked_all((tamanho_grade, tamanho_grade)), cmap='YlOrRd', vmin=0, vmax=1)
 
+    # --- NOVO CÓDIGO: Adicionando a legenda ao painel 2 ---
+    legenda_agua = mpatches.Patch(color='steelblue', alpha=0.5, label='Água (Alagamento)')
+    legenda_cercaria = mpatches.Patch(color='indigo', alpha=0.6, label='Cercárias (Infecção)')
+    legenda_pessoa = mpatches.Patch(color='darkred', label='Pessoas / Casas')
+    
+    # Adiciona a legenda no canto superior direito do eixo ax2
+    ax2.legend(handles=[legenda_agua, legenda_cercaria, legenda_pessoa], loc='upper right', bbox_to_anchor=(1.05, 1.0))
+
     # Função interna para atualizar cada quadro (frame) da animação
     def atualizar_frame(frame):
         linha_agua.set_data(range(frame + 1), h_area[:frame + 1])
@@ -126,5 +135,33 @@ def plotar_distribuicao_vermes(historico):
              bbox=dict(boxstyle='round', facecolor='white', alpha=0.9))
     
     plt.grid(axis='y', linestyle='--', alpha=0.6)
+    plt.tight_layout()
+    plt.show()
+
+
+def plotar_curva_humanos(historico):
+    """
+    Gera o gráfico de linhas temporal da população humana.
+    Exibe a evolução dos compartimentos epidemiológicos S_h e I_h.
+    """
+    if 'humanos_susc' not in historico or 'humanos_inf' not in historico:
+        print("Dados temporais humanos ausentes. Atualize 'configuracoes_9.py'.")
+        return
+
+    passos = range(len(historico['humanos_susc']))
+    susc = np.array(historico['humanos_susc'])
+    inf = np.array(historico['humanos_inf'])
+    total = susc + inf
+
+    plt.figure(figsize=(10, 5))
+    plt.plot(passos, susc, label='Suscetíveis ($S_h$)', color='green', linewidth=2)
+    plt.plot(passos, inf, label='Infectados ($I_h$)', color='red', linewidth=2)
+    plt.plot(passos, total, label='População Total ($N_h$)', color='black', linestyle='--', linewidth=1.5, alpha=0.7)
+
+    plt.title('Dinâmica Populacional dos Humanos Hospedeiros (População Constante)')
+    plt.xlabel('Passos de Tempo (Dias)')
+    plt.ylabel('População Total de Humanos')
+    plt.legend(loc='center right')
+    plt.grid(True, linestyle='--', alpha=0.6)
     plt.tight_layout()
     plt.show()

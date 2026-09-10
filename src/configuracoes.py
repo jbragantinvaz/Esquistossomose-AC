@@ -89,6 +89,7 @@ def executar_simulacao(tamanho_grade=60, passos=240, num_pessoas=150,
     # Registradores de histórico para geração de gráficos posteriormente
     h_agua, h_pessoas, h_area, h_afetados, h_cercarias = [], [], [], [], []
     h_susc, h_lat, h_inf = [], [], []
+    h_h_susc, h_h_inf = [], []
 
     # --------------------------------------------------------------------------
     # 4. LOOP TEMPORAL (EVOLUÇÃO PASSO A PASSO)
@@ -165,6 +166,14 @@ def executar_simulacao(tamanho_grade=60, passos=240, num_pessoas=150,
         h_lat.append(np.sum(matriz_caramujos_lat))
         h_inf.append(np.sum(matriz_caramujos_inf))
 
+        # Contagem de humanos infectados (qualquer carga de vermes ativa) e suscetíveis
+        infectados_ativos = np.sum((humanos['Wm'] > 0) | (humanos['Wf'] > 0))
+        total_humanos = len(humanos['id'])
+        suscetiveis_ativos = total_humanos - infectados_ativos
+
+        h_h_susc.append(suscetiveis_ativos)
+        h_h_inf.append(infectados_ativos)
+
     # Carga total de vermes ao final da simulação (Machos + Fêmeas)
     carga_vermes_final = humanos['Wm'] + humanos['Wf']
 
@@ -178,5 +187,7 @@ def executar_simulacao(tamanho_grade=60, passos=240, num_pessoas=150,
         'caramujos_lat': h_lat,
         'caramujos_inf': h_inf,
         'carga_vermes_final': carga_vermes_final,
-        'tamanho_grade': tamanho_grade
+        'tamanho_grade': tamanho_grade,
+        'humanos_susc': h_h_susc,
+        'humanos_inf': h_h_inf
     }

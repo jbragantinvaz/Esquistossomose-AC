@@ -3,7 +3,8 @@ from src.configuracoes import executar_simulacao
 from src.visualizacao.plots import (
     renderizar_animacao, 
     plotar_curva_caramujos, 
-    plotar_distribuicao_vermes
+    plotar_distribuicao_vermes,
+    plotar_curva_humanos
 )
 
 # ==============================================================================
@@ -77,7 +78,8 @@ if __name__ == "__main__":
         print("[0] Sair")
         print("[1] Animação Espacial (Enchente e Infecção)")
         print("[2] Séries Temporais: Populacional dos Caramujos (S_s, L_s, I_s)")
-        print("[3] Distribuição da Carga de Vermes na População (Agregação)")
+        print("[3] Séries Temporais: Populacional dos Humanos (S_h, I_h)")
+        print("[4] Distribuição da Carga de Vermes na População (Agregação)")
         
         opcao = input("Escolha o gráfico desejado: ").strip()
 
@@ -88,6 +90,9 @@ if __name__ == "__main__":
             # Exibe a curva temporal das populações de caramujos (Suscetíveis, Latentes, Infectados)
             plotar_curva_caramujos(historico)
         elif opcao == '3':
+            # Exibe a curva temporal das populações humanas (Suscetíveis e Infectados)
+            plotar_curva_humanos(historico)
+        elif opcao == '4':
             # Exibe o histograma final da distribuição da carga parasitária nos humanos
             plotar_distribuicao_vermes(historico)
         elif opcao == '0':
