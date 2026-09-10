@@ -65,14 +65,11 @@ PARAMETROS = {
 # PONTO DE ENTRADA PRINCIPAL (EXECUÇÃO E INTERAÇÃO)
 # ==============================================================================
 if __name__ == "__main__":
-    # Fixa a semente global do NumPy para garantir resultados idênticos entre execuções
     np.random.seed(PARAMETROS["seed"])
 
     print("Iniciando simulação do Autômato Celular Integrado...")
-    # Executa todo o loop temporal da simulação e armazena os históricos
     historico = executar_simulacao(**PARAMETROS)
 
-    # Menu interativo em loop para seleção de visualizações gráficas
     while True:
         print("\n================ MAPA DE VISUALIZAÇÕES ================")
         print("[0] Sair")
@@ -84,16 +81,23 @@ if __name__ == "__main__":
         opcao = input("Escolha o gráfico desejado: ").strip()
 
         if opcao == '1':
-            # Renderiza o mapa 2D animado com o avanço da água e cercárias
-            renderizar_animacao(historico)
+            salvar = input("Deseja salvar a animação como GIF? (s/n): ").strip().lower()
+            if salvar == 's':
+                nome_gif = input("Digite o nome do arquivo (ou Pressione Enter para usar 'animacao_espacial.gif'): ").strip()
+                if not nome_gif:
+                    nome_gif = "animacao_espacial.gif"
+                if not nome_gif.endswith('.gif'):
+                    nome_gif += '.gif'
+                
+                renderizar_animacao(historico, salvar_gif=True, nome_arquivo=nome_gif)
+            else:
+                renderizar_animacao(historico, salvar_gif=False)
+
         elif opcao == '2':
-            # Exibe a curva temporal das populações de caramujos (Suscetíveis, Latentes, Infectados)
             plotar_curva_caramujos(historico)
         elif opcao == '3':
-            # Exibe a curva temporal das populações humanas (Suscetíveis e Infectados)
             plotar_curva_humanos(historico)
         elif opcao == '4':
-            # Exibe o histograma final da distribuição da carga parasitária nos humanos
             plotar_distribuicao_vermes(historico)
         elif opcao == '0':
             print("Encerrando execução.")

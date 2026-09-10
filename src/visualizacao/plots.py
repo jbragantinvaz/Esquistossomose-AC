@@ -29,11 +29,12 @@ def plotar_curva_caramujos(historico):
     plt.show()
 
 
-def renderizar_animacao(historico):
+def renderizar_animacao(historico, salvar_gif=False, nome_arquivo="animacao_espacial.gif"):
     """
     Renderiza animação em painel duplo:
     - Painel Esquerdo: Curvas temporais de evolução da área alagada x pessoas atingidas.
     - Painel Direito: Representação espacial 2D sobreposta (Água, Cercárias e Humanos).
+    - Opção de salvar em formato GIF usando o Pillow.
     """
     tamanho_grade = historico['tamanho_grade']
     h_area = historico['area']
@@ -67,12 +68,10 @@ def renderizar_animacao(historico):
     imagem_cercarias = ax2.imshow(np.zeros((tamanho_grade, tamanho_grade)), cmap='Purples', vmin=0, vmax=5, alpha=0.6)
     imagem_pessoas = ax2.imshow(np.ma.masked_all((tamanho_grade, tamanho_grade)), cmap='YlOrRd', vmin=0, vmax=1)
 
-    # --- NOVO CÓDIGO: Adicionando a legenda ao painel 2 ---
+    # Legenda do painel 2
     legenda_agua = mpatches.Patch(color='steelblue', alpha=0.5, label='Água (Alagamento)')
     legenda_cercaria = mpatches.Patch(color='indigo', alpha=0.6, label='Cercárias (Infecção)')
     legenda_pessoa = mpatches.Patch(color='darkred', label='Pessoas / Casas')
-    
-    # Adiciona a legenda no canto superior direito do eixo ax2
     ax2.legend(handles=[legenda_agua, legenda_cercaria, legenda_pessoa], loc='upper right', bbox_to_anchor=(1.05, 1.0))
 
     # Função interna para atualizar cada quadro (frame) da animação
@@ -82,7 +81,6 @@ def renderizar_animacao(historico):
         
         imagem_agua.set_data(h_agua[frame])
         
-        # Oculta células com concentrações irrelevantes de cercárias para melhor transparência
         mat_cerc = h_cercarias[frame]
         imagem_cercarias.set_data(np.ma.masked_where(mat_cerc < 0.01, mat_cerc))
         
@@ -91,7 +89,18 @@ def renderizar_animacao(historico):
 
         return linha_agua, linha_afetados, imagem_agua, imagem_cercarias, imagem_pessoas
 
-    _ = animation.FuncAnimation(fig, atualizar_frame, frames=len(h_area), interval=100, blit=True)
+    # Criação do objeto de animação
+    anim = animation.FuncAnimation(fig, atualizar_frame, frames=len(h_area), interval=100, blit=True)
+
+    # ==========================================================================
+    # USO DO PILLOW PARA SALVAR O GIF
+    # ==========================================================================
+    if salvar_gif:
+        print(f"Gerando e salvando GIF em '{nome_arquivo}'... Por favor, aguarde.")
+        # writer='pillow' faz o Matplotlib usar o Pillow para renderizar o GIF frame a frame
+        anim.save(nome_arquivo, writer='pillow', fps=10, dpi=120)
+        print(f"GIF salvo com sucesso em '{nome_arquivo}'!")
+
     plt.tight_layout()
     plt.show()
 
