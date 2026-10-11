@@ -30,7 +30,7 @@ def executar_simulacao(tamanho_grade=60, passos=240, num_pessoas=150,
                        beta_h=0.08, gamma=0.05, p_sw=0.10,
                        carga_media_por_infeccao=5, lambda_ovos=15.0,
                        taxa_eclosao=0.8, alpha_m=0.15, mu_m=0.2,
-                       w1=0.33, w2=0.33, w3=0.34, delta=None, seed=42):
+                       w1=0.33, w2=0.33, w3=0.34, delta=None, seed=None):
     """
     Orquestra o loop temporal do autômato celular integrado para esquistossomose.
 
