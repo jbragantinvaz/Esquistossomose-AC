@@ -6,7 +6,7 @@ import time
 import datetime
 import concurrent.futures
 
-# Adiciona a pasta raiz ao caminho de módulos do Python
+# Adiciona a pasta raiz (projetoACPython) ao caminho de módulos do Python
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from src.configuracoes import executar_simulacao
 
@@ -95,19 +95,16 @@ def rodar_simulacao_worker(args):
 # ==============================================================================
 if __name__ == "__main__":
     # --- CONFIGURAÇÃO DE PARALELISMO ---
-    # Use max_workers = None para usar todos os núcleos disponíveis do PC/Cluster.
-    # Ou defina um número inteiro (ex: 8) para limitar o uso.
     NUCLEOS = 8 
 
     # Faixas de varredura
-    valores_grade = range(60, 260, 20)       
-    valores_populacao = range(150, 3150, 150) 
+    valores_grade = range(60, 260, 10)       
+    valores_populacao = range(150, 3150, 50) 
     
     # Prepara a lista de tarefas (todas as combinações)
     tarefas = []
     for t_grade in valores_grade:
         for n_pessoas in valores_populacao:
-            # Cria uma cópia independente dos parâmetros para evitar conflitos de memória
             params = PARAMETROS_BASE.copy()
             params["tamanho_grade"] = t_grade
             params["num_pessoas"] = n_pessoas
@@ -115,9 +112,13 @@ if __name__ == "__main__":
             
     total_simulacoes = len(tarefas)
     
-    # Configuração de arquivos
-    pasta_resultados = "resultados"
+    # ==========================================================================
+    # CONFIGURAÇÃO DE ARQUIVOS (Caminho absoluto para a pasta resultados)
+    # ==========================================================================
+    pasta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    pasta_resultados = os.path.join(pasta_raiz, "resultados")
     os.makedirs(pasta_resultados, exist_ok=True)
+    
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     arquivo_saida = os.path.join(pasta_resultados, f"exp_heatmap_grade_pop_{timestamp}.csv")
     
@@ -144,17 +145,14 @@ if __name__ == "__main__":
         
         # Inicia o Pool de Processos
         with concurrent.futures.ProcessPoolExecutor(max_workers=NUCLEOS) as executor:
-            # Submete todas as tarefas para os núcleos disponíveis
             futuros = {executor.submit(rodar_simulacao_worker, tarefa): tarefa for tarefa in tarefas}
             
-            # as_completed processa os resultados assim que cada simulação termina (fora de ordem)
             for futuro in concurrent.futures.as_completed(futuros):
                 contador += 1
                 try:
                     linha_csv, log_info = futuro.result()
                     writer.writerow(linha_csv)
                     
-                    # Força a escrita no disco periodicamente
                     if contador % 10 == 0:
                         file.flush()
                         
