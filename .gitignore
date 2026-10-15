@@ -12,3 +12,17 @@ Thumbs.db
 venv/
 env/
 .env
+
+# Arquivos de imagem
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.svg
+
+
+# Arquivos e pastas de resultados
+*.csv
+resultados/
+.resultados

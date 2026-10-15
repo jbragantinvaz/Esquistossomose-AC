@@ -16,10 +16,12 @@ O modelo acopla hidrologia de cheias, ecologia do vetor (*Biomphalaria*), contam
 
 ---
 
-## Configuração utilizada
+## Configuração Uilizada
 - Python 3.14.7
 - Matplotlib 3.11.1
 - Numpy 2.5.2
+
+---
 
 ## 🔬 Visão Geral e Submodelos
 

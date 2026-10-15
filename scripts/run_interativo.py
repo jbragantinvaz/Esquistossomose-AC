@@ -1,9 +1,15 @@
+import sys
+import os
+# Adiciona a pasta raiz (um nível acima) ao caminho de módulos do Python
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 import numpy as np
 from src.configuracoes import executar_simulacao
 from src.visualizacao.plots import (
     renderizar_animacao, 
     plotar_curva_caramujos, 
-    plotar_distribuicao_vermes
+    plotar_distribuicao_vermes,
+    plotar_curva_humanos
 )
 
 # ==============================================================================
@@ -14,7 +20,7 @@ from src.visualizacao.plots import (
 PARAMETROS = {
     # --- Configurações Gerais da Simulação ---
     "seed": 42,                   # Semente para geradores de números aleatórios (reprodutibilidade)
-    "tamanho_grade": 60,          # Dimensão da grade bidimensional (60x60 células)
+    "tamanho_grade": 200,          # Dimensão da grade bidimensional (ex: 60x60 células)
     "passos": 240,                # Duração total da simulação em passos de tempo (ex: dias)
 
     # --- Dinâmica Hidrológica (Leito do Rio e Enchente) ---
@@ -64,31 +70,39 @@ PARAMETROS = {
 # PONTO DE ENTRADA PRINCIPAL (EXECUÇÃO E INTERAÇÃO)
 # ==============================================================================
 if __name__ == "__main__":
-    # Fixa a semente global do NumPy para garantir resultados idênticos entre execuções
     np.random.seed(PARAMETROS["seed"])
 
     print("Iniciando simulação do Autômato Celular Integrado...")
-    # Executa todo o loop temporal da simulação e armazena os históricos
     historico = executar_simulacao(**PARAMETROS)
 
-    # Menu interativo em loop para seleção de visualizações gráficas
     while True:
         print("\n================ MAPA DE VISUALIZAÇÕES ================")
         print("[0] Sair")
         print("[1] Animação Espacial (Enchente e Infecção)")
         print("[2] Séries Temporais: Populacional dos Caramujos (S_s, L_s, I_s)")
-        print("[3] Distribuição da Carga de Vermes na População (Agregação)")
+        print("[3] Séries Temporais: Populacional dos Humanos (S_h, I_h)")
+        print("[4] Distribuição da Carga de Vermes na População (Agregação)")
         
         opcao = input("Escolha o gráfico desejado: ").strip()
 
         if opcao == '1':
-            # Renderiza o mapa 2D animado com o avanço da água e cercárias
-            renderizar_animacao(historico)
+            salvar = input("Deseja salvar a animação como GIF? (s/n): ").strip().lower()
+            if salvar == 's':
+                nome_gif = input("Digite o nome do arquivo (ou Pressione Enter para usar 'animacao_espacial.gif'): ").strip()
+                if not nome_gif:
+                    nome_gif = "animacao_espacial.gif"
+                if not nome_gif.endswith('.gif'):
+                    nome_gif += '.gif'
+                
+                renderizar_animacao(historico, salvar_gif=True, nome_arquivo=nome_gif)
+            else:
+                renderizar_animacao(historico, salvar_gif=False)
+
         elif opcao == '2':
-            # Exibe a curva temporal das populações de caramujos (Suscetíveis, Latentes, Infectados)
             plotar_curva_caramujos(historico)
         elif opcao == '3':
-            # Exibe o histograma final da distribuição da carga parasitária nos humanos
+            plotar_curva_humanos(historico)
+        elif opcao == '4':
             plotar_distribuicao_vermes(historico)
         elif opcao == '0':
             print("Encerrando execução.")
