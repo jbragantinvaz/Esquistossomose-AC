@@ -1,54 +1,130 @@
 import numpy as np
+from numba import njit
+
+@njit(fastmath=True)
+def _calcular_distancia_margem_kernel(coords_humanos, coords_margem):
+    """
+    Kernel compilado Numba para distância mínima à margem sem alocação broadcast.
+    """
+    H = coords_humanos.shape[0]
+    M = coords_margem.shape[0]
+    
+    dist2water = np.zeros(H, dtype=np.float64)
+    pos_margin = np.zeros((H, 2), dtype=np.int64)
+    
+    if M == 0 or H == 0:
+        return dist2water, 1.0, pos_margin
+
+    max_dist = 0.0
+    for i in range(H):
+        hx, hy = coords_humanos[i, 0], coords_humanos[i, 1]
+        min_d = 1e9
+        best_idx = 0
+        for j in range(M):
+            mx, my = coords_margem[j, 0], coords_margem[j, 1]
+            dx = float(hx - mx)
+            dy = float(hy - my)
+            d = np.sqrt(dx*dx + dy*dy)
+            if d < min_d:
+                min_d = d
+                best_idx = j
+        
+        dist2water[i] = min_d
+        pos_margin[i, 0] = coords_margem[best_idx, 0]
+        pos_margin[i, 1] = coords_margem[best_idx, 1]
+        if min_d > max_dist:
+            max_dist = min_d
+
+    max_dist2water = max_dist if max_dist > 0 else 1.0
+    return dist2water, max_dist2water, pos_margin
+
+
+@njit(fastmath=True)
+def _calcular_std_matrix_kernel(coords_humanos, idades, dist2water, max_dist2water, w1, w2, w3):
+    """
+    Kernel compilado Numba para a matriz de Distância Socioespacial (STD).
+    Elimina alocações temporárias H x H em memória.
+    """
+    H = len(idades)
+    std_matrix = np.zeros((H, H), dtype=np.float64)
+    if H <= 1:
+        return std_matrix
+
+    max_grid_dist = 0.0
+    max_age_diff = 0.0
+
+    # Busca os máximos em loop compilado
+    for i in range(H):
+        for j in range(i + 1, H):
+            dx = float(coords_humanos[i, 0] - coords_humanos[j, 0])
+            dy = float(coords_humanos[i, 1] - coords_humanos[j, 1])
+            dist_g = np.sqrt(dx*dx + dy*dy)
+            if dist_g > max_grid_dist:
+                max_grid_dist = dist_g
+
+            age_d = abs(idades[i] - idades[j])
+            if age_d > max_age_diff:
+                max_age_diff = age_d
+
+    if max_grid_dist == 0.0: max_grid_dist = 1.0
+    if max_age_diff == 0.0: max_age_diff = 1.0
+    if max_dist2water == 0.0: max_dist2water = 1.0
+
+    # Preenche a matriz STD
+    for i in range(H):
+        for j in range(H):
+            if i == j:
+                continue
+            dx = float(coords_humanos[i, 0] - coords_humanos[j, 0])
+            dy = float(coords_humanos[i, 1] - coords_humanos[j, 1])
+            dist_g = np.sqrt(dx*dx + dy*dy)
+            age_d = float(abs(idades[i] - idades[j]))
+            diff_w = float(abs(dist2water[i] - dist2water[j]))
+
+            std_matrix[i, j] = (w1 * (diff_w / max_dist2water) +
+                                w2 * (dist_g / max_grid_dist) +
+                                w3 * (age_d / max_age_diff))
+
+    return std_matrix
+
+
+@njit(fastmath=True)
+def _calcular_trs_kernel(std_matrix, ovos_vetor, H):
+    """
+    Kernel compilado Numba para o Score de Risco de Transmissão Social (TRS).
+    """
+    trs_vetor = np.zeros(H, dtype=np.float64)
+    if H <= 1:
+        return trs_vetor
+
+    for i in range(H):
+        row = std_matrix[i]
+        indices_ordenados = np.argsort(row)
+        
+        count = 0
+        for idx in range(H):
+            j = indices_ordenados[idx]
+            if j != i:
+                nh_val = 1.0 - row[j]
+                trs_vetor[i] += ovos_vetor[j] * nh_val
+                count += 1
+                if count == 4:
+                    break
+
+    return trs_vetor
+
 
 def calcular_distancia_margem_vetorizada(humanos, matriz_margem):
-    """
-    Calcula a distância euclidiana da residência de cada humano até o ponto de margem mais próximo.
-
-    Args:
-        humanos (dict): Estrutura de dados da população humana.
-        matriz_margem (np.ndarray): Matriz binária com valor 1 nas células de margem do rio.
-
-    Returns:
-        tuple: (dist2water, max_dist2water, pos_margin)
-               - dist2water: Vetor com a menor distância para cada humano.
-               - max_dist2water: Distância máxima encontrada na população.
-               - pos_margin: Matriz (N, 2) contendo a coordenada da margem mais próxima de cada humano.
-    """
     coords_margem = np.argwhere(matriz_margem == 1)
     H = len(humanos['id'])
-    
-    # Caso não haja margens ou humanos, retorna arrays zerados
     if len(coords_margem) == 0 or H == 0:
         return np.zeros(H), 1.0, np.zeros((H, 2), dtype=int)
 
     coords_humanos = np.column_stack((humanos['x'], humanos['y']))
-    
-    # Matriz de distância euclidiana broadcasting: (N_humanos, N_margens)
-    dists = np.linalg.norm(coords_humanos[:, None, :] - coords_margem[None, :, :], axis=-1)
-    
-    # Obtém o índice da margem mais próxima para cada humano
-    idx_min = np.argmin(dists, axis=1)
-    dist2water = dists[np.arange(H), idx_min]
-    pos_margin = coords_margem[idx_min]
-    max_dist2water = np.max(dist2water) if np.max(dist2water) > 0 else 1.0
-
-    return dist2water, max_dist2water, pos_margin
+    return _calcular_distancia_margem_kernel(coords_humanos, coords_margem)
 
 
 def calcular_std_neighbour_vetorizado(humanos, matriz_margem, w1=0.33, w2=0.33, w3=0.34):
-    """
-    Constrói a Matriz de Distância Socioespacial (STD - Socio-Spatial Distance) par a par entre humanos.
-
-    A distância considera 3 fatores normalizados:
-    1. Diferença de proximidade em relação à água (|dist2water_i - dist2water_j|)
-    2. Distância física entre as residências (dists_grid)
-    3. Diferença de idade (|idade_i - idade_j|)
-
-    Returns:
-        tuple: (std_matrix, pos_margin)
-               - std_matrix: Matriz (H, H) com valores normalizados entre 0 e 1.
-               - pos_margin: Posições das margens correspondentes a cada indivíduo.
-    """
     H = len(humanos['id'])
     if H <= 1:
         return np.zeros((H, H)), np.zeros((H, 2), dtype=int)
@@ -56,56 +132,18 @@ def calcular_std_neighbour_vetorizado(humanos, matriz_margem, w1=0.33, w2=0.33, 
     dist2water, max_dist2water, pos_margin = calcular_distancia_margem_vetorizada(humanos, matriz_margem)
     coords_humanos = np.column_stack((humanos['x'], humanos['y']))
     
-    # Matriz de distância espacial geográfica entre pessoas (H, H)
-    dists_grid = np.linalg.norm(coords_humanos[:, None, :] - coords_humanos[None, :, :], axis=-1)
-    max_grid_dist = np.max(dists_grid) if np.max(dists_grid) > 0 else 1.0
-
-    # Matriz de diferença etária entre pessoas (H, H)
-    diff_ages = np.abs(humanos['idade'][:, None] - humanos['idade'][None, :])
-    max_age_diff = np.max(diff_ages) if np.max(diff_ages) > 0 else 1.0
-
-    # Matriz de diferença de proximidade do rio (H, H)
-    diff_dist2water = np.abs(dist2water[:, None] - dist2water[None, :])
-
-    # Combinação ponderada das métricas normalizadas
-    std_matrix = (w1 * (diff_dist2water / max_dist2water) +
-                  w2 * (dists_grid / max_grid_dist) +
-                  w3 * (diff_ages / max_age_diff))
-
+    std_matrix = _calcular_std_matrix_kernel(
+        coords_humanos, humanos['idade'], dist2water, max_dist2water, w1, w2, w3
+    )
     return std_matrix, pos_margin
 
 
 def calcular_trs_vetorizado(humanos, matriz_margem, ovos_vetor, w1=0.33, w2=0.33, w3=0.34):
-    """
-    Calcula o Score de Risco de Transmissão Social (TRS - Transmission Risk Score).
-
-    O TRS de um indivíduo depende da quantidade de ovos excretados pelos seus 4 vizinhos
-    socioespaciais mais próximos na rede (menores valores na matriz STD).
-
-    Returns:
-        tuple: (trs_vetor, pos_margin)
-               - trs_vetor: Array de tamanho H contendo a contaminação recebida da rede social.
-               - pos_margin: Posição da margem associada a cada humano.
-    """
     H = len(humanos['id'])
     if H == 0:
         return np.zeros(H, dtype=float), np.zeros((H, 2), dtype=int)
 
     std_matrix, pos_margin = calcular_std_neighbour_vetorizado(humanos, matriz_margem, w1, w2, w3)
-    trs_vetor = np.zeros(H, dtype=float)
-
-    if H <= 1:
-        return trs_vetor, pos_margin
-
-    # Para cada indivíduo, soma o impacto dos 4 parceiros sociais mais similares
-    for i in range(H):
-        indices_ordenados = np.argsort(std_matrix[i])
-        # Filtra o próprio indivíduo (i != idx) e pega os 4 primeiros vizinhos
-        indices_vizinhos = [idx for idx in indices_ordenados if idx != i][:4]
-        
-        for j in indices_vizinhos:
-            # Quanto menor a distância social (STD), maior a afinidade (1 - STD)
-            nh_val = 1.0 - std_matrix[i, j]
-            trs_vetor[i] += ovos_vetor[j] * nh_val
+    trs_vetor = _calcular_trs_kernel(std_matrix, ovos_vetor.astype(np.float64), H)
 
     return trs_vetor, pos_margin

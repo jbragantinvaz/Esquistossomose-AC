@@ -14,6 +14,7 @@ from src.configuracoes import executar_simulacao
 # DICIONÁRIO DE PARÂMETROS DA SIMULAÇÃO (BASE)
 # ==============================================================================
 PARAMETROS_BASE = {
+    "modo_varredura": True,
     "passos": 240,                
 
     "prob_alagamento": 0.08,      
@@ -98,8 +99,8 @@ if __name__ == "__main__":
     NUCLEOS = 8 
 
     # Faixas de varredura
-    valores_grade = range(60, 260, 10)       
-    valores_populacao = range(150, 3150, 50) 
+    valores_grade = range(60, 260, 20)       
+    valores_populacao = range(150, 3150, 150) 
     
     # Prepara a lista de tarefas (todas as combinações)
     tarefas = []
