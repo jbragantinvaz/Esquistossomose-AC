@@ -89,7 +89,7 @@ def rodar_simulacao_worker(args):
         caramujos_susc, caramujos_lat, caramujos_inf
     ]
     
-    log_info = f"Grade: {t_grade:3d} | Pop: {n_pessoas:4d} | Rep: {replica_id:3d}/100 | Seed: {seed_replica} | Vermes: {carga_media:5.2f} | Tempo: {tempo_exec:.2f}s"
+    log_info = f"Grade: {t_grade:3d} | Pop: {n_pessoas:4d} | Rep: {replica_id:3d}/{REPLICAS} | Seed: {seed_replica} | Vermes: {carga_media:5.2f} | Tempo: {tempo_exec:.2f}s"
     
     return linha_csv, log_info
 
@@ -97,8 +97,8 @@ def rodar_simulacao_worker(args):
 # EXECUÇÃO AUTOMATIZADA - SIMULAÇÃO DE MONTE CARLO
 # ==============================================================================
 if __name__ == "__main__":
-    NUCLEOS = 5          # Número de núcleos de CPU
-    REPLICAS = 200       # Réplicas estocásticas por ponto de parâmetro
+    NUCLEOS = 12          # Número de núcleos de CPU
+    REPLICAS = 500       # Réplicas estocásticas por ponto de parâmetro
     SEED_BASE = 1000     # Seed base para geração de seeds determinísticas
 
     # Faixas de varredura
@@ -126,7 +126,7 @@ if __name__ == "__main__":
     # CONFIGURAÇÃO DE SAÍDA: projetoACPython/resultados/monte_carlo/
     # ==========================================================================
     pasta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    pasta_resultados = os.path.join(pasta_raiz, "resultados", "sensibilidade_200")
+    pasta_resultados = os.path.join(pasta_raiz, "resultados", f"sensibilidade_{REPLICAS}")
     os.makedirs(pasta_resultados, exist_ok=True)
     
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
