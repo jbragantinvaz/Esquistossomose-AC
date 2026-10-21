@@ -7,19 +7,6 @@ import seaborn as sns
 # Adiciona a pasta raiz ao caminho do Python para manter o padrão do projeto
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-def listar_arquivos_csv_recursivo(pasta_base):
-    """Varre a pasta base procurando arquivos .csv."""
-    arquivos_encontrados = []
-    for raiz, _, arquivos in os.walk(pasta_base):
-        for arq in arquivos:
-            if arq.endswith('.csv'):
-                caminho_completo = os.path.join(raiz, arq)
-                caminho_relativo = os.path.relpath(caminho_completo, pasta_base)
-                arquivos_encontrados.append((caminho_relativo, caminho_completo))
-    
-    arquivos_encontrados.sort(key=lambda x: x[0])
-    return arquivos_encontrados
-
 def gerar_grafico_caramujos(caminho_csv):
     """Lê os dados da simulação e plota as curvas dos caramujos."""
     print(f"\nCarregando dados de: {os.path.basename(caminho_csv)}...")
@@ -79,29 +66,3 @@ def gerar_grafico_caramujos(caminho_csv):
     plt.legend(title='Estado do Caramujo', title_fontsize='11', fontsize='10')
     plt.tight_layout()
     plt.show()
-
-if __name__ == "__main__":
-    pasta_resultados = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'resultados'))
-    
-    if not os.path.exists(pasta_resultados):
-        print("Pasta 'resultados' não encontrada. Certifique-se de estar rodando no diretório correto.")
-        sys.exit()
-        
-    arquivos_csv = listar_arquivos_csv_recursivo(pasta_resultados)
-    
-    if not arquivos_csv:
-        print("Nenhum arquivo '.csv' encontrado na pasta 'resultados'.")
-    else:
-        print("================ ARQUIVOS DE RESULTADOS DISPONÍVEIS ================")
-        for i, (rel_path, _) in enumerate(arquivos_csv):
-            print(f"[{i}] {rel_path}")
-            
-        try:
-            escolha = int(input("\nDigite o número do arquivo que deseja analisar: "))
-            if 0 <= escolha < len(arquivos_csv):
-                rel_path, caminho_completo = arquivos_csv[escolha]
-                gerar_grafico_caramujos(caminho_completo)
-            else:
-                print("Escolha inválida.")
-        except ValueError:
-            print("Por favor, digite um número válido.")

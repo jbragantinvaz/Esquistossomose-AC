@@ -11,6 +11,36 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from src.configuracoes import executar_simulacao
 from scripts.simulacao_monte_carlo import PARAMETROS_BASE
 
+def listar_arquivos_csv_recursivo(pasta_base):
+    """Varre a pasta base e subpastas procurando arquivos .csv."""
+    arquivos_encontrados = []
+    for raiz, _, arquivos in os.walk(pasta_base):
+        for arq in arquivos:
+            if arq.endswith('.csv'):
+                caminho_completo = os.path.join(raiz, arq)
+                caminho_relativo = os.path.relpath(caminho_completo, pasta_base)
+                arquivos_encontrados.append((caminho_relativo, caminho_completo))
+    
+    arquivos_encontrados.sort(key=lambda x: x[0])
+    return arquivos_encontrados
+
+def selecionar_arquivo(arquivos_csv):
+    """Exibe os arquivos disponíveis e retorna o caminho completo do escolhido."""
+    print("\n================ ARQUIVOS INCOMPLETOS DISPONÍVEIS ================")
+    for i, (rel_path, _) in enumerate(arquivos_csv):
+        print(f"[{i}] {rel_path}")
+        
+    try:
+        escolha = int(input("\nDigite o número do arquivo que deseja continuar: "))
+        if 0 <= escolha < len(arquivos_csv):
+            return arquivos_csv[escolha][1]
+        else:
+            print("Escolha inválida.")
+            return None
+    except ValueError:
+        print("Por favor, digite um número válido.")
+        return None
+
 # ==============================================================================
 # FUNÇÃO OPERÁRIA (WORKER) ISOLADA E CORRIGIDA
 # ==============================================================================
@@ -58,22 +88,25 @@ if __name__ == "__main__":
     REPLICAS = 500        # Total de réplicas por ponto
     SEED_BASE = 1000      # Seed base determinística
 
-    # Caminho do arquivo incompleto
+    # Caminho base
     pasta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    pasta_resultados = os.path.join(pasta_raiz, "resultados", f"sensibilidade_{REPLICAS}")
+    pasta_resultados = os.path.join(pasta_raiz, "resultados")
     
-    nome_arquivo = "exp_mc_grade_pop_20261014_235519.csv"
-    arquivo_saida = os.path.join(pasta_resultados, nome_arquivo)
-
-    # Se não estiver no subdiretório, procura diretamente em 'resultados/'
-    if not os.path.exists(arquivo_saida):
-        arquivo_saida = os.path.join(pasta_raiz, "resultados", nome_arquivo)
-
-    if not os.path.exists(arquivo_saida):
-        print(f"Erro: Arquivo {nome_arquivo} não foi encontrado.")
+    if not os.path.exists(pasta_resultados):
+        print("Pasta 'resultados' não encontrada.")
         sys.exit(1)
 
-    print("="*65)
+    # Lista e seleciona o arquivo interativamente
+    arquivos = listar_arquivos_csv_recursivo(pasta_resultados)
+    if not arquivos:
+        print("Nenhum arquivo CSV encontrado na pasta resultados.")
+        sys.exit(1)
+
+    arquivo_saida = selecionar_arquivo(arquivos)
+    if not arquivo_saida:
+        sys.exit(1)
+
+    print("\n" + "="*65)
     print("ANALISANDO ARQUIVO INCOMPLETO DE MONTE CARLO...")
     print(f"Arquivo: {arquivo_saida}")
 
@@ -131,4 +164,4 @@ if __name__ == "__main__":
                 except Exception as exc:
                     print(f"[{contador}/{total_pendentes}] Erro no worker: {exc}")
 
-    print("\nSimulação de 500 réplicas finalizada com sucesso!")
+    print("\nSimulação retomada e finalizada com sucesso!")
