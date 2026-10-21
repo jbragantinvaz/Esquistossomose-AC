@@ -14,6 +14,7 @@ from src.configuracoes import executar_simulacao
 # DICIONÁRIO DE PARÂMETROS DA SIMULAÇÃO (BASE)
 # ==============================================================================
 PARAMETROS_BASE = {
+    "modo_varredura": True,
     "passos": 240,                
 
     "prob_alagamento": 0.08,      
@@ -58,12 +59,15 @@ PARAMETROS_BASE = {
 def rodar_simulacao_worker(args):
     """
     Função isolada que roda em um núcleo separado.
-    Recebe os parâmetros, executa o modelo e devolve apenas os resultados finais.
+    Fixa a seed específica da réplica para garantir reprodutibilidade.
     """
-    t_grade, n_pessoas, params_dict = args
+    t_grade, n_pessoas, replica_id, seed_replica, params_dict = args
     tempo_inicio = time.time()
     
-    # Roda a simulação com os parâmetros injetados
+    # Fixa a seed estocástica única desta réplica no gerador do NumPy
+    np.random.seed(seed_replica)
+    
+    # Roda a simulação
     historico = executar_simulacao(**params_dict)
     
     # Extração dos dados
@@ -79,71 +83,84 @@ def rodar_simulacao_worker(args):
     
     tempo_exec = time.time() - tempo_inicio
     
-    # Retorna uma tupla com os dados formatados para o CSV e metadados de log
     linha_csv = [
-        t_grade, n_pessoas, f"{carga_media:.4f}", 
+        t_grade, n_pessoas, replica_id, seed_replica, f"{carga_media:.4f}", 
         humanos_susc, humanos_inf, 
         caramujos_susc, caramujos_lat, caramujos_inf
     ]
     
-    log_info = f"Grade: {t_grade:3d} | Pop: {n_pessoas:4d} | I_h: {humanos_inf:4d} | Vermes: {carga_media:5.2f} | Tempo: {tempo_exec:.2f}s"
+    log_info = f"Grade: {t_grade:3d} | Pop: {n_pessoas:4d} | Rep: {replica_id:3d}/{REPLICAS} | Seed: {seed_replica} | Vermes: {carga_media:5.2f} | Tempo: {tempo_exec:.2f}s"
     
     return linha_csv, log_info
 
 # ==============================================================================
-# EXECUÇÃO AUTOMATIZADA PARA O CLUSTER (MULTIPROCESSAMENTO)
+# EXECUÇÃO AUTOMATIZADA - SIMULAÇÃO DE MONTE CARLO
 # ==============================================================================
 if __name__ == "__main__":
-    # --- CONFIGURAÇÃO DE PARALELISMO ---
-    NUCLEOS = 8 
+    NUCLEOS = 12          # Número de núcleos de CPU
+    REPLICAS = 500       # Réplicas estocásticas por ponto de parâmetro
+    SEED_BASE = 1000     # Seed base para geração de seeds determinísticas
 
     # Faixas de varredura
-    valores_grade = range(60, 260, 10)       
-    valores_populacao = range(150, 3150, 50) 
+    valores_grade = range(60, 260, 20)       
+    valores_populacao = range(150, 3150, 150) 
     
-    # Prepara a lista de tarefas (todas as combinações)
+    # Prepara as tarefas com seeds determinísticas únicas por réplica
     tarefas = []
+    task_id = 0
     for t_grade in valores_grade:
         for n_pessoas in valores_populacao:
-            params = PARAMETROS_BASE.copy()
-            params["tamanho_grade"] = t_grade
-            params["num_pessoas"] = n_pessoas
-            tarefas.append((t_grade, n_pessoas, params))
+            for rep in range(1, REPLICAS + 1):
+                task_id += 1
+                seed_replica = SEED_BASE + task_id
+                
+                params = PARAMETROS_BASE.copy()
+                params["tamanho_grade"] = t_grade
+                params["num_pessoas"] = n_pessoas
+                
+                tarefas.append((t_grade, n_pessoas, rep, seed_replica, params))
             
     total_simulacoes = len(tarefas)
     
     # ==========================================================================
-    # CONFIGURAÇÃO DE ARQUIVOS (Caminho absoluto para a pasta resultados)
+    # CONFIGURAÇÃO DE SAÍDA: projetoACPython/resultados/monte_carlo/
     # ==========================================================================
     pasta_raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    pasta_resultados = os.path.join(pasta_raiz, "resultados")
+    pasta_resultados = os.path.join(pasta_raiz, "resultados", f"sensibilidade_{REPLICAS}")
     os.makedirs(pasta_resultados, exist_ok=True)
     
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    arquivo_saida = os.path.join(pasta_resultados, f"exp_heatmap_grade_pop_{timestamp}.csv")
+    arquivo_saida = os.path.join(pasta_resultados, f"exp_mc_grade_pop_{timestamp}.csv")
     
     print("="*65)
-    print("INICIANDO VARREDURA 2D PARALELIZADA")
+    print("INICIANDO EXPERIMENTO DE MONTE CARLO (VARREDURA 2D)")
+    print(f"Combinações de Parâmetros: {len(valores_grade) * len(valores_populacao)}")
+    print(f"Réplicas por ponto: {REPLICAS}")
     print(f"Total de simulações agendadas: {total_simulacoes}")
+    print(f"Diretório de saída: {pasta_resultados}")
     print(f"Arquivo de saída: {arquivo_saida}")
     print("="*65)
 
     with open(arquivo_saida, mode='w', newline='') as file:
         writer = csv.writer(file)
         
-        writer.writerow(["# METADADOS DO EXPERIMENTO"])
+        # Cabeçalho de Metadados
+        writer.writerow(["# METADADOS DO EXPERIMENTO MONTE CARLO"])
+        writer.writerow([f"# REPLICAS_POR_PONTO: {REPLICAS}"])
+        writer.writerow([f"# SEED_BASE: {SEED_BASE}"])
         for chave, valor in PARAMETROS_BASE.items():
             writer.writerow([f"# {chave}: {valor}"])
             
+        # Cabeçalho dos Dados (inclui 'replica' e 'seed')
         writer.writerow([
-            "tamanho_grade", "num_pessoas", "carga_media_vermes", 
+            "tamanho_grade", "num_pessoas", "replica", "seed", "carga_media_vermes", 
             "humanos_suscetiveis", "humanos_infectados", 
             "caramujos_suscetiveis", "caramujos_latentes", "caramujos_infectados"
         ])
 
         contador = 0
         
-        # Inicia o Pool de Processos
+        # Execução Paralela
         with concurrent.futures.ProcessPoolExecutor(max_workers=NUCLEOS) as executor:
             futuros = {executor.submit(rodar_simulacao_worker, tarefa): tarefa for tarefa in tarefas}
             
@@ -153,11 +170,11 @@ if __name__ == "__main__":
                     linha_csv, log_info = futuro.result()
                     writer.writerow(linha_csv)
                     
-                    if contador % 10 == 0:
+                    if contador % 50 == 0:
                         file.flush()
                         
                     print(f"[{contador}/{total_simulacoes}] {log_info}")
                 except Exception as exc:
-                    print(f"[{contador}/{total_simulacoes}] A simulação gerou um erro: {exc}")
+                    print(f"[{contador}/{total_simulacoes}] Erro na execução: {exc}")
 
-    print("\nVarredura paralelizada finalizada com sucesso!")
+    print("\nSimulação de Monte Carlo finalizada com sucesso!")

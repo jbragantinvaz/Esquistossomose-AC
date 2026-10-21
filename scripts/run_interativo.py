@@ -19,8 +19,9 @@ from src.visualizacao.plots import (
 # Permite ajustes rápidos para cenários de intervenção, sensibilidade ou calibração.
 PARAMETROS = {
     # --- Configurações Gerais da Simulação ---
+    "modo_varredura": False,
     "seed": 42,                   # Semente para geradores de números aleatórios (reprodutibilidade)
-    "tamanho_grade": 200,          # Dimensão da grade bidimensional (ex: 60x60 células)
+    "tamanho_grade": 60,          # Dimensão da grade bidimensional (ex: 60x60 células)
     "passos": 240,                # Duração total da simulação em passos de tempo (ex: dias)
 
     # --- Dinâmica Hidrológica (Leito do Rio e Enchente) ---
