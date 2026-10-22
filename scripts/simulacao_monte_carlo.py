@@ -9,49 +9,7 @@ import concurrent.futures
 # Adiciona a pasta raiz (projetoACPython) ao caminho de módulos do Python
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from src.configuracoes import executar_simulacao
-
-# ==============================================================================
-# DICIONÁRIO DE PARÂMETROS DA SIMULAÇÃO (BASE)
-# ==============================================================================
-PARAMETROS_BASE = {
-    "modo_varredura": True,
-    "passos": 240,                
-
-    "prob_alagamento": 0.08,      
-    "prob_secagem": 0.15,         
-    "delta": None,                
-
-    "alpha_aglomeracao": 5.0,     
-    "raio_influencia": 2,         
-    "expectativa_vida_media": 365,
-    "std_expectativa": 50,        
-    "mi_h": 0.0001,               
-    "beta_imun": 30,              
-
-    "densidade_inicial": 0.35,    
-    "tempo_incubacao_caramujo": 14,
-    "beta_s": 0.10,               
-    "mu_natural": 0.02,           
-    "phi_sobremortalidade": 2.0,  
-    "prob_infec_inicial_caramujo": 0.15, 
-
-    "alpha_c": 0.2,               
-    "theta_c": 10.0,              
-    "mu_c": 0.1,                  
-    "beta_h": 0.08,               
-    "gamma": 0.05,                
-    "p_sw": 0.10,                 
-
-    "carga_media_por_infeccao": 5,
-    "lambda_ovos": 15.0,          
-    "taxa_eclosao": 0.8,          
-    "alpha_m": 0.15,              
-    "mu_m": 0.2,                  
-
-    "w1": 0.33,                   
-    "w2": 0.33,                   
-    "w3": 0.34,                   
-}
+from src.parametros import PARAMETROS_BASE
 
 # ==============================================================================
 # FUNÇÃO OPERÁRIA (WORKER) PARA PARALELISMO
@@ -115,6 +73,7 @@ if __name__ == "__main__":
                 seed_replica = SEED_BASE + task_id
                 
                 params = PARAMETROS_BASE.copy()
+                params["modo_varredura"] = True # Força o modo de varredura (sem prints)
                 params["tamanho_grade"] = t_grade
                 params["num_pessoas"] = n_pessoas
                 
