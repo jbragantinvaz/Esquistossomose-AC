@@ -131,6 +131,7 @@ if __name__ == "__main__":
                 # Se a semente ainda não foi processada, adiciona à fila
                 if seed_replica not in seeds_executadas:
                     params = PARAMETROS_BASE.copy()
+                    params["modo_varredura"] = True # Força o modo de varredura (sem prints)
                     params["tamanho_grade"] = t_grade
                     params["num_pessoas"] = n_pessoas
                     tarefas_pendentes.append((t_grade, n_pessoas, rep, seed_replica, params))
