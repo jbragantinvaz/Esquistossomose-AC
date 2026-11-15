@@ -116,7 +116,7 @@ def comparar_ponto_especifico(dfs, grade_alvo, pop_alvo):
     sns.set_theme(style="whitegrid")
     fig, axes = plt.subplots(1, 2, figsize=(15, 5))
     
-    # Prepara dados concatenados para Boxplot / Violinplot
+    # Prepara dados concatenados para Boxplot
     dados_combinados = []
     for n_rep, df in sorted(dfs.items()):
         sub = df[(df['tamanho_grade'] == grade_alvo) & (df['num_pessoas'] == pop_alvo)].copy()
@@ -131,14 +131,12 @@ def comparar_ponto_especifico(dfs, grade_alvo, pop_alvo):
 
     # --- Gráfico 1: Estabilidade da Prevalência (%) ---
     sns.boxplot(data=df_plot, x='Configuração', y='prevalencia_pct', ax=axes[0], palette="Set2", width=0.4)
-    sns.stripplot(data=df_plot, x='Configuração', y='prevalencia_pct', ax=axes[0], color='black', alpha=0.15, jitter=0.2)
     axes[0].set_title(f"Distribuição da Prevalência Humana (%)\n(Grade: {grade_alvo}, População: {pop_alvo})", fontsize=12)
     axes[0].set_ylabel("Prevalência (%)")
     axes[0].set_xlabel("")
 
     # --- Gráfico 2: Estabilidade da Carga Média de Vermes ---
     sns.boxplot(data=df_plot, x='Configuração', y='carga_media_vermes', ax=axes[1], palette="Set3", width=0.4)
-    sns.stripplot(data=df_plot, x='Configuração', y='carga_media_vermes', ax=axes[1], color='black', alpha=0.15, jitter=0.2)
     axes[1].set_title(f"Distribuição da Carga Média de Vermes\n(Grade: {grade_alvo}, População: {pop_alvo})", fontsize=12)
     axes[1].set_ylabel("Carga Média de Vermes / Hospedeiro")
     axes[1].set_xlabel("")
