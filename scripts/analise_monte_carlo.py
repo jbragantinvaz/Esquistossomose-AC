@@ -6,9 +6,13 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 # Importa as funções lógicas dos módulos de src/visualizacao
 from src.visualizacao.leitor_heatmap import analisar_dados_2d_heatmap
+from src.visualizacao.heatmap_extincao import gerar_heatmap_extincao
 from src.visualizacao.plotar_caramujo import gerar_grafico_caramujos
 from src.visualizacao.plotar_humano import gerar_grafico_humanos
 from src.visualizacao.compara_replicas import carregar_dados_replicas, comparar_ponto_especifico, comparar_erro_global
+from src.visualizacao.plotar_taxa_ataque_linhas import gerar_grafico_linhas_taxa_ataque
+from src.visualizacao.boxplot_amostragem_medias import gerar_boxplot_amostragem_medias
+from src.visualizacao.plotar_carga_vermes_linhas import gerar_grafico_linhas_carga_vermes
 
 def listar_arquivos_csv_recursivo(pasta_base):
     """Varre recursivamente a pasta base e subpastas procurando arquivos .csv."""
@@ -55,6 +59,10 @@ if __name__ == "__main__":
         print("[2] Análise de Convergência de Réplicas (100, 200 vs 500)")
         print("[3] Dinâmica Populacional Média de Caramujos")
         print("[4] Dinâmica Epidemiológica Média de Humanos")
+        print("[5] Mapa de Probabilidade de Extinção (Fade-out)")
+        print("[6] Boxplot das Médias (Amostragem Bootstrap de X Réplicas)")
+        print("[7] Gráfico de Linhas: População vs. Taxa de Ataque (por Grade)")
+        print("[8] Gráfico de Linhas: População vs. Carga Média de Vermes (por Grade)")
         print("[0] Sair")
         
         opcao = input("\nEscolha o tipo de análise: ").strip()
@@ -117,6 +125,42 @@ if __name__ == "__main__":
             caminho = selecionar_arquivo(arquivos)
             if caminho:
                 gerar_grafico_humanos(caminho)
+
+        elif opcao == '5':
+            arquivos = listar_arquivos_csv_recursivo(pasta_resultados)
+            if not arquivos:
+                print("Nenhum CSV encontrado.")
+                continue
+            caminho = selecionar_arquivo(arquivos)
+            if caminho:
+                gerar_heatmap_extincao(caminho)
+
+        elif opcao == '6':
+            arquivos = listar_arquivos_csv_recursivo(pasta_resultados)
+            if not arquivos:
+                print("Nenhum CSV encontrado.")
+                continue
+            caminho = selecionar_arquivo(arquivos)
+            if caminho:
+                gerar_boxplot_amostragem_medias(caminho)
+
+        elif opcao == '7':
+            arquivos = listar_arquivos_csv_recursivo(pasta_resultados)
+            if not arquivos:
+                print("Nenhum CSV encontrado.")
+                continue
+            caminho = selecionar_arquivo(arquivos)
+            if caminho:
+                gerar_grafico_linhas_taxa_ataque(caminho)
+
+        elif opcao == '8':
+            arquivos = listar_arquivos_csv_recursivo(pasta_resultados)
+            if not arquivos:
+                print("Nenhum CSV encontrado.")
+                continue
+            caminho = selecionar_arquivo(arquivos)
+            if caminho:
+                gerar_grafico_linhas_carga_vermes(caminho)
                 
         else:
             print("Opção inválida.")
