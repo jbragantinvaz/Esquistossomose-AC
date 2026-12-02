@@ -6,6 +6,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 # Importa as funções lógicas dos módulos de src/visualizacao
 from src.visualizacao.leitor_heatmap import analisar_dados_2d_heatmap
+from src.visualizacao.plot_varredura_psw import menu_varredura_psw
 from src.visualizacao.heatmap_extincao import gerar_heatmap_extincao
 from src.visualizacao.plotar_caramujo import gerar_grafico_caramujos
 from src.visualizacao.plotar_humano import gerar_grafico_humanos
@@ -63,6 +64,7 @@ if __name__ == "__main__":
         print("[6] Boxplot das Médias (Amostragem Bootstrap de X Réplicas)")
         print("[7] Gráfico de Linhas: População vs. Taxa de Ataque (por Grade)")
         print("[8] Gráfico de Linhas: População vs. Carga Média de Vermes (por Grade)")
+        print("[9] Gráficos e Análise da Varredura de p_sw")
         print("[0] Sair")
         
         opcao = input("\nEscolha o tipo de análise: ").strip()
@@ -161,6 +163,9 @@ if __name__ == "__main__":
             caminho = selecionar_arquivo(arquivos)
             if caminho:
                 gerar_grafico_linhas_carga_vermes(caminho)
+
+        elif opcao == "9":
+            menu_varredura_psw()
                 
         else:
             print("Opção inválida.")

@@ -61,9 +61,9 @@ def analisar_dados_2d_heatmap(caminho_csv):
 
     # --- Heatmap 1: Prevalência Humana Média (%) ---
     sns.heatmap(matriz_prevalencia, cmap='YlOrRd', ax=axes[0], 
-                cbar_kws={'label': 'Prevalência Média (%)'})
+                cbar_kws={'label': 'Taxa de Ataque (%)'})
     
-    axes[0].set_title(f"Prevalência Humana Média ({replicas_por_ponto} Réplicas)\n{nome_arquivo}", fontsize=12, pad=12)
+    axes[0].set_title(f"Taxa de Ataque Média ({replicas_por_ponto} Réplicas)\n{nome_arquivo}", fontsize=12, pad=12)
     axes[0].set_xlabel("Número de Pessoas (Densidade Populacional)", fontsize=11)
     axes[0].set_ylabel("Tamanho da Grade Espacial", fontsize=11)
 
